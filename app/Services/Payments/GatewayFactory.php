@@ -24,6 +24,7 @@ class GatewayFactory
                 (string) config('payment.bakong.merchant_name'),
                 (string) config('payment.bakong.merchant_city'),
                 (int) config('payment.bakong.timeout', 15),
+                (string) config('payment.bakong.khqr_template', ''),
             ),
             'fake'  => new FakeGateway(),
             default => throw new InvalidArgumentException('Unknown PAYMENT_DRIVER: ' . config('payment.driver')),
