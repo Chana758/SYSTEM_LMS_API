@@ -25,6 +25,9 @@ return [
         'account_id'    => env('BAKONG_ACCOUNT_ID', ''),          // e.g. library@aclb
         'merchant_name' => env('BAKONG_MERCHANT_NAME', 'Smart Nexus Library'),
         'merchant_city' => env('BAKONG_MERCHANT_CITY', 'Phnom Penh'),
+        // The text inside the bank app's "My KHQR" (static QR). When set, every payment QR is made
+        // from it (same payee, plus amount and bill number), and BAKONG_ACCOUNT_ID may stay empty.
+        'khqr_template' => env('BAKONG_KHQR_TEMPLATE', ''),
         'timeout'       => 15,
     ],
 

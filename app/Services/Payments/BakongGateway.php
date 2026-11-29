@@ -23,9 +23,14 @@ class BakongGateway implements PaymentGateway
         private string $merchantName,
         private string $merchantCity,
         private int $timeout = 15,
+        private string $template = '',
     ) {
-        if ($accountId === '') {
-            throw new RuntimeException('BAKONG_ACCOUNT_ID must be set in .env (e.g. library@aclb)');
+        // With the bank's static KHQR as template, the account comes from it.
+        if ($this->accountId === '' && $this->template !== '') {
+            $this->accountId = (string) KhqrBuilder::accountIdOf($this->template);
+        }
+        if ($this->accountId === '') {
+            throw new RuntimeException('Set BAKONG_KHQR_TEMPLATE (text of your bank KHQR) or BAKONG_ACCOUNT_ID (e.g. library@aclb) in .env');
         }
     }
 
@@ -36,7 +41,16 @@ class BakongGateway implements PaymentGateway
 
     public function createQr(Payment $payment, array $customer = []): array
     {
-        $qr = KhqrBuilder::individual(
+        $qr = $this->template !== ''
+            ? KhqrBuilder::fromTemplate(
+                template: $this->template,
+                amount: (float) $payment->amount,
+                billNumber: $payment->tran_id,
+                storeLabel: 'Library',
+                terminalLabel: ucfirst(str_replace('_', ' ', $payment->purpose)),
+                expiresInMinutes: max(1, (int) config('payment.qr_lifetime_minutes', 10)),
+            )
+            : KhqrBuilder::individual(
             bakongAccountId: $this->accountId,
             merchantName: $this->merchantName,
             merchantCity: $this->merchantCity,
@@ -80,11 +94,22 @@ class BakongGateway implements PaymentGateway
             return ['status' => 'pending', 'amount' => null, 'currency' => null, 'apv' => null, 'raw' => ['md5' => $md5, 'response' => $body]];
         }
 
-        // Paid - but only count it if the money went to OUR account.
+        // The MD5 is of the exact QR we made (our payee inside), so a hit is our payment.
+        // Banks that use a shared ID (e.g. khqr@aclb + account number) may report another
+        // toAccountId: only refuse when it is clearly someone else's personal ID.
         if (isset($data['toAccountId']) && strcasecmp((string) $data['toAccountId'], $this->accountId) !== 0) {
-            Log::error('Bakong payment went to another account', ['tran_id' => $payment->tran_id, 'to' => $data['toAccountId']]);
+            Log::warning('Bakong toAccountId differs from ours', ['tran_id' => $payment->tran_id, 'to' => $data['toAccountId'], 'ours' => $this->accountId]);
 
-            return ['status' => 'failed', 'amount' => null, 'currency' => null, 'apv' => null, 'raw' => ['md5' => $md5, 'data' => $data]];
+            if ($this->template === '') {
+                return ['status' => 'failed', 'amount' => null, 'currency' => null, 'apv' => null, 'raw' => ['md5' => $md5, 'data' => $data]];
+            }
+        }
+
+        // The amount must be the one we asked for (no partial payments)
+        if (isset($data['amount']) && (float) $data['amount'] + 0.001 < (float) $payment->amount) {
+            Log::error('Bakong amount lower than expected', ['tran_id' => $payment->tran_id, 'got' => $data['amount'], 'want' => $payment->amount]);
+
+            return ['status' => 'failed', 'amount' => (float) $data['amount'], 'currency' => $data['currency'] ?? null, 'apv' => null, 'raw' => ['md5' => $md5, 'data' => $data]];
         }
 
         return [
