@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Notification;
+use App\Services\NotificationDelivery;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -15,6 +17,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Every in-app notification also goes to Telegram / e-mail (after the response, so pages stay fast).
+        Notification::created(function (Notification $n) {
+            $send = fn () => rescue(fn () => app(NotificationDelivery::class)->deliver($n), null, true);
+            app()->runningInConsole() ? $send() : app()->terminating($send);
+        });
+
         // Refuse destructive artisan commands unless the DB name contains "demo" or "test".
         Event::listen(CommandStarting::class, function (CommandStarting $e) {
             $destructive = ['migrate:fresh', 'migrate:refresh', 'migrate:reset', 'db:wipe'];

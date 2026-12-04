@@ -42,7 +42,40 @@ class NotifyOverdueBorrows extends Command
             $sent++;
         }
 
-        $this->info("Sent {$sent} overdue reminder(s).");
+        // Due tomorrow: one friendly reminder the day before (also sent to Telegram / e-mail)
+        $soon = BorrowTransaction::with(['member.user', 'bookCopy.book'])
+            ->where('status', 'borrowed')
+            ->whereDate('due_date', now()->addDay()->toDateString())
+            ->get();
+
+        $reminded = 0;
+        foreach ($soon as $borrow) {
+            if (! $borrow->member?->user_id) {
+                continue;
+            }
+            $title = $borrow->bookCopy?->book?->title ?? '';
+            $already = Notification::where('user_id', $borrow->member->user_id)
+                ->where('type', 'due_soon')
+                ->where('message', 'like', '%' . $title . '%')
+                ->whereDate('created_at', now()->toDateString())
+                ->exists();
+            if ($already) {
+                continue;
+            }
+
+            Notification::create([
+                'user_id' => $borrow->member->user_id,
+                'title'   => 'ថ្ងៃស្អែកត្រូវសងសៀវភៅ',
+                'message' => "សូមសង «{$title}» នៅថ្ងៃស្អែក (" . $borrow->due_date->format('d/m/Y') . ') ឬបន្តពេលខ្ចីក្នុង App។',
+                'type'    => 'due_soon',
+                'link'    => '/my-borrows',
+                'is_read' => false,
+                'sent_at' => now(),
+            ]);
+            $reminded++;
+        }
+
+        $this->info("Sent {$sent} overdue reminder(s), {$reminded} due-tomorrow reminder(s).");
         return self::SUCCESS;
     }
 }

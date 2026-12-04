@@ -14,6 +14,13 @@ return [
     |
     */
 
+    // Library bot (notifications + /books /fines). Local: php artisan telegram:poll
+    'telegram' => [
+        'token'          => env('TELEGRAM_BOT_TOKEN', ''),
+        'username'       => env('TELEGRAM_BOT_USERNAME', ''),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', ''),
+    ],
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),

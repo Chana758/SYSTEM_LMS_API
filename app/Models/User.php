@@ -22,6 +22,7 @@ class User extends Authenticatable
 
     protected $hidden = [
         'password', 'remember_token', 'qr_login_token', 'pin', 'pin_failed_attempts',
+        'telegram_chat_id', 'telegram_link_code', 'telegram_link_expires_at',
     ];
 
     protected $casts = [
@@ -31,10 +32,17 @@ class User extends Authenticatable
         'is_demo' => 'boolean',
         'must_change_password' => 'boolean',
         'pin_locked_until' => 'datetime',
+        'telegram_linked_at' => 'datetime',
+        'telegram_link_expires_at' => 'datetime',
     ];
 
     // Always include has_qr_card in serialized output (the token itself stays hidden)
-    protected $appends = ['has_qr_card', 'has_pin'];
+    protected $appends = ['has_qr_card', 'has_pin', 'has_telegram'];
+
+    public function getHasTelegramAttribute(): bool
+    {
+        return ! empty($this->attributes['telegram_chat_id'] ?? null);
+    }
 
     /** True when the user has set a 4-digit PIN (used at self-checkout). */
     public function getHasPinAttribute(): bool
