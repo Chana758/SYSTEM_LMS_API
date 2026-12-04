@@ -33,14 +33,9 @@ class BookReviewController extends Controller
             return response()->json(['message' => 'This user is not a member.'], 403);
         }
 
-        $hasBorrowed = BorrowTransaction::where('member_id', $member->id)
-            ->whereHas('bookCopy', function ($q) use ($book) {
-                $q->withTrashed()->where('book_id', $book->id);
-            })
-            ->exists();
-
-        if (!$hasBorrowed) {
+        if (!self::hasBorrowed($member->id, $book->id)) {
             return response()->json([
+                'code'    => 'NOT_BORROWED',
                 'message' => 'You can only review books you have borrowed.',
             ], 403);
         }
@@ -58,16 +53,22 @@ class BookReviewController extends Controller
         ], 201);
     }
 
-    /** Let a member delete their own review, then refresh the book's rating. */
+    /** Delete a review: members delete their own, admin/librarian can remove any (moderation). */
     public function destroy(Request $request, BookReview $review)
     {
-        $member = Member::where('user_id', $request->user()->id)->first();
+        $user    = $request->user();
+        $isStaff = in_array(optional($user->role)->name, ['admin', 'librarian'], true);
+        $member  = Member::where('user_id', $user->id)->first();
+        $isOwner = $member && (int) $review->member_id === (int) $member->id;
 
-        if (!$member || $review->member_id !== $member->id) {
-            return response()->json(['message' => 'You can only delete your own review.'], 403);
+        if (!$isOwner && !$isStaff) {
+            return response()->json([
+                'code'    => 'NOT_OWNER',
+                'message' => 'You can only delete your own review.',
+            ], 403);
         }
 
-        $book = Book::find($review->book_id);
+        $book = Book::withTrashed()->find($review->book_id);
         $review->delete();
 
         if ($book) {
@@ -75,6 +76,14 @@ class BookReviewController extends Controller
         }
 
         return response()->json(['message' => 'Review deleted successfully.']);
+    }
+
+    /** True when the member has ever borrowed a copy of this book (copy may be removed since). */
+    public static function hasBorrowed(int $memberId, int $bookId): bool
+    {
+        return BorrowTransaction::where('member_id', $memberId)
+            ->whereHas('bookCopy', fn ($q) => $q->withTrashed()->where('book_id', $bookId))
+            ->exists();
     }
 
     /** Recalculate the book's average rating and review count from all its reviews. */
