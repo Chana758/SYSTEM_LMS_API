@@ -36,8 +36,6 @@ class LoanPolicy
             'loan_days'        => (int) $rules['loan_days'],
             'overdue'          => $overdue,
             'unpaid_fines_khr' => $unpaid,
-            // Fine still growing on books not back yet (charged for real when returned)
-            'accruing_fines_khr' => $this->accruingFines($member, (int) $rules['fine_per_day']),
             'refusal'          => $this->refusal($member, $active, $unpaid),
         ];
     }
@@ -97,18 +95,6 @@ class LoanPolicy
         }
 
         return $late;
-    }
-
-    private function accruingFines(Member $member, int $perDay): float
-    {
-        if ($perDay <= 0) {
-            return 0;
-        }
-        $today = now()->startOfDay();
-
-        return (float) $this->overdueQuery($member)->get(['due_date'])->sum(
-            fn ($b) => max(0, (int) \Illuminate\Support\Carbon::parse($b->due_date)->startOfDay()->diffInDays($today)) * $perDay
-        );
     }
 
     private function activeLoans(Member $member): int
