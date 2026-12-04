@@ -228,13 +228,14 @@ class BorrowController extends Controller
 
             $createdFines = [];
 
+            // 05/12: the overdue fine may already exist (charged daily while late):
+            // bring it up to today, by the member type's fine per day, without charging twice.
             if ($daysLate > 0) {
-                $createdFines[] = Fine::create([
-                    'borrow_id' => $borrow->id,
-                    'amount'    => $daysLate * $this->finePerDay,
-                    'reason'    => 'overdue',
-                    'status'    => 'unpaid',
-                ]);
+                $before = Fine::where('borrow_id', $borrow->id)->where('reason', 'overdue')->where('status', 'unpaid')->value('amount');
+                $overdueFine = app(\App\Services\OverdueFineService::class)->accrue($borrow);
+                if ($overdueFine && (float) $overdueFine->amount !== (float) $before) {
+                    $createdFines[] = $overdueFine;
+                }
             }
 
             if ($condition === 'damaged') {

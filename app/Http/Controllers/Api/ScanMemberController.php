@@ -52,6 +52,13 @@ class ScanMemberController extends Controller
 
         $member->load('user:id,name,email,phone,avatar,status,email_verified_at');
 
+        // 05/12: overdue fines up to today, so the desk sees (and can take) the real amount
+        try {
+            app(\App\Services\OverdueFineService::class)->accrueForMember($member);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         $this->log($code, 'success', 'member');
 
         return response()->json([
