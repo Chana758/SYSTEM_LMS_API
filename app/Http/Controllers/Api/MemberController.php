@@ -25,6 +25,7 @@ class MemberController extends Controller
                 $q->where('membership_no', 'ilike', "%{$search}%")
                   ->orWhere('name_en', 'ilike', "%{$search}%")
                   ->orWhere('student_id', 'ilike', "%{$search}%")
+                  ->orWhere('class_name', 'ilike', "%{$search}%")
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('name', 'ilike', "%{$search}%")
                          ->orWhere('email', 'ilike', "%{$search}%");
