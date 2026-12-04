@@ -17,4 +17,5 @@ return [
     'NOT_A_KIOSK'          => 'This account is not a registered kiosk.',
     'CHECKED_OUT'          => 'Checked out.',
     'CHECKED_IN'           => 'Checked in.',
+    'EMAIL_NOT_VERIFIED'   => 'Please confirm your e-mail first (6-digit code in the app).',
 ];

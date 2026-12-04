@@ -80,7 +80,7 @@ class AuthController extends Controller
                 // Saying "external" never gives more rights, so it is taken at once.
                 // "From this school" stays a claim until staff check the ID card.
                 'membership_type'  => $external ? 'external' : 'student',
-                'max_borrow_limit' => 3,
+                'max_borrow_limit' => (int) (\App\Models\MembershipType::where('code', $external ? 'external' : 'student')->value('max_books') ?? 2),
                 'join_date'        => now(),
                 'status'           => 'active',
             ]);
@@ -88,31 +88,21 @@ class AuthController extends Controller
             return $user;
         });
 
-        $member = $user->member()->first();
+        // 05/12 rules: signing up lets people in (after the e-mail code); borrowing needs one
+        // check at the desk (ID card or letter, and the deposit for externals). No deposit or
+        // ID photo is asked for here any more.
+        $emailCode = app(\App\Services\EmailVerificationService::class)->send($user);
 
-        if ($request->hasFile('id_document') && $member) {
-            // Private disk: never reachable by URL, staff stream it through the API.
-            $path = $request->file('id_document')->store('id-documents', 'local');
-            $member->forceFill(['id_document' => $path])->save();
-        }
+        \App\Services\StaffAlert::send(
+            $status === 'pending' ? 'សមាជិកថ្មីរង់ចាំអនុម័ត' : 'សមាជិកថ្មីចុះឈ្មោះ',
+            $user->name . ($external ? ' (អ្នកខាងក្រៅ)' : ' (និយាយថាមកពីសាលា)') . ' បានចុះឈ្មោះ។ ចូលបណ្ណាល័យបាន; ការខ្ចីត្រូវបញ្ជាក់នៅតុម្តង។',
+            '/members?tab=pending',
+            'staff',
+        );
 
-        // External: ask for the deposit now, so it can be paid by KHQR while waiting.
-        if ($external && $member) {
-            app(\App\Services\DepositService::class)->require($member);
-        }
+        $message = $status === 'pending' ? __('account.REGISTERED_PENDING') : __('account.REGISTERED_CHECK_EMAIL');
 
-        if ($status === 'pending') {
-            \App\Services\StaffAlert::send(
-                'សមាជិកថ្មីរង់ចាំអនុម័ត',
-                $user->name . ($external ? ' (អ្នកខាងក្រៅ)' : '') . ' បានចុះឈ្មោះ ហើយកំពុងរង់ចាំការអនុម័ត។',
-                '/members?tab=pending',
-                'staff',
-            );
-        }
-
-        $message = $status === 'pending' ? __('account.REGISTERED_PENDING') : 'User registered successfully';
-
-        return $this->tokenResponse($user, $message, 'auth_token', 201);
+        return $this->tokenResponse($user, $message, 'auth_token', 201, ['email_code' => $emailCode]);
     }
 
     /**
@@ -223,11 +213,49 @@ class AuthController extends Controller
     public function me(Request $request)
     {
         $user = $request->user()->load('role', 'member', 'librarian');
+        $user->setAttribute('access', $this->accountStatus->access($user));
 
         return response()->json([
             'user'           => $user,
             'account_notice' => $this->accountStatus->loginNotice($user),
         ], 200);
+    }
+
+    /** POST /auth/email/send-code: a new 6-digit code to the member's e-mail. */
+    public function sendEmailCode(Request $request)
+    {
+        $user = $request->user();
+        if ($user->email_verified_at) {
+            return response()->json(['message' => __('account.EMAIL_ALREADY_VERIFIED'), 'verified' => true]);
+        }
+
+        // One code a minute at most (the route is throttled too)
+        if ($user->email_code_expires_at && $user->email_code_expires_at->gt(now()->addMinutes(\App\Services\EmailVerificationService::MINUTES - 1))) {
+            return response()->json(['code' => 'EMAIL_CODE_WAIT', 'message' => __('account.EMAIL_CODE_WAIT')], 429);
+        }
+
+        $result = app(\App\Services\EmailVerificationService::class)->send($user);
+
+        return response()->json($result + ['message' => __('account.EMAIL_CODE_SENT', ['email' => $user->email])]);
+    }
+
+    /** POST /auth/email/verify {code}: confirm the e-mail; a school domain also confirms the member. */
+    public function verifyEmailCode(Request $request)
+    {
+        $request->validate(['code' => ['required', 'digits:6']]);
+        $user = $request->user();
+
+        if ($error = app(\App\Services\EmailVerificationService::class)->verify($user, $request->input('code'))) {
+            return response()->json(['code' => $error, 'message' => __('account.' . $error)], 422);
+        }
+
+        $user = $user->fresh()->load('role', 'member', 'librarian');
+        $user->setAttribute('access', $this->accountStatus->access($user));
+
+        return response()->json([
+            'message' => __('account.EMAIL_VERIFIED'),
+            'user'    => $user,
+        ]);
     }
 
     /*
@@ -473,7 +501,7 @@ class AuthController extends Controller
      * -------- */
 
     /** Build the standard auth response (user + Bearer token) and record last login. */
-    private function tokenResponse(User $user, string $message, string $tokenName, int $status = 200)
+    private function tokenResponse(User $user, string $message, string $tokenName, int $status = 200, array $extra = [])
     {
         // Registration has no last-login yet; login paths do.
         if ($status === 200) {
@@ -481,9 +509,10 @@ class AuthController extends Controller
         }
 
         $user->load('role', 'member', 'librarian');
+        $user->setAttribute('access', $this->accountStatus->access($user));
         $expiresAt = $this->tokenExpiry($user);
 
-        return response()->json([
+        return response()->json($extra + [
             'message'        => $message,
             'user'           => $user,
             'account_notice' => $this->accountStatus->loginNotice($user),

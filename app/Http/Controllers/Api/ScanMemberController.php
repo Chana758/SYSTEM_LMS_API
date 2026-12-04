@@ -50,7 +50,7 @@ class ScanMemberController extends Controller
             return $this->refuse('MEMBER_NOT_FOUND', __('loan.MEMBER_NOT_FOUND'), $code);
         }
 
-        $member->load('user:id,name,email,avatar,status');
+        $member->load('user:id,name,email,phone,avatar,status,email_verified_at');
 
         $this->log($code, 'success', 'member');
 
@@ -66,6 +66,16 @@ class ScanMemberController extends Controller
                 'class_name'      => $member->class_name,
                 'membership_type' => $member->membership_type,
                 'expiry_date'     => $member->expiry_date,
+                // 05/12: who this is, so the desk never has to guess
+                'source'          => $member->source,
+                'external'        => $member->membership_type === 'external',
+                'has_school_card' => (bool) $member->has_school_card,
+                'needs_check'     => app(\App\Services\AccountStatusService::class)->needsBorrowCheck($member),
+                'deposit_status'  => $member->deposit_status,
+                'deposit_amount'  => (float) $member->deposit_amount,
+                'email'           => $member->user?->email,
+                'phone'           => $member->user?->phone,
+                'email_verified'  => (bool) $member->user?->email_verified_at,
             ],
             'loans' => $this->policy->summary($member),
             'current' => BorrowTransaction::with('bookCopy:id,book_id,barcode', 'bookCopy.book:id,title')

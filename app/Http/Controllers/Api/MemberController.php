@@ -41,6 +41,13 @@ class MemberController extends Controller
             $query->where('source', $request->input('source'));
         }
 
+        // 05/12: self sign-ups waiting for the desk check / already allowed to borrow
+        if ($request->input('borrow') === 'unverified') {
+            $query->where('source', 'register')->whereNull('borrow_verified_at');
+        } elseif ($request->input('borrow') === 'verified') {
+            $query->where(fn ($q) => $q->where('source', '!=', 'register')->orWhereNotNull('borrow_verified_at'));
+        }
+
         if ($request->filled('school_card')) {
             $query->where('has_school_card', $request->boolean('school_card'));
         }

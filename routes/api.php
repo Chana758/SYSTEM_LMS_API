@@ -41,6 +41,9 @@ Route::prefix('auth')->group(function () {
         Route::post('verify-password', [AuthController::class, 'verifyPassword'])->middleware('throttle:10,1');
         Route::get('my-login-logs', [LoginLogController::class, 'mine']);
         Route::get('me', [AuthController::class, 'me']);
+        // 05/12: confirm the e-mail of a new sign-up (needed before the door opens)
+        Route::post('email/send-code', [AuthController::class, 'sendEmailCode'])->middleware('throttle:3,1');
+        Route::post('email/verify', [AuthController::class, 'verifyEmailCode'])->middleware('throttle:10,1');
         Route::post('change-password', [AuthController::class, 'changePassword']);
         Route::post('pin', [AuthController::class, 'setPin'])->middleware('throttle:5,1');
 

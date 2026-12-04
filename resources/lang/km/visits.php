@@ -17,4 +17,5 @@ return [
     'NOT_A_KIOSK'          => 'គណនីនេះមិនមែនជា Kiosk ដែលបានចុះឈ្មោះទេ។',
     'CHECKED_OUT'          => 'បាន Check-out រួចហើយ។',
     'CHECKED_IN'           => 'បាន Check-in រួចហើយ។',
+    'EMAIL_NOT_VERIFIED'   => 'សូមបញ្ជាក់ Email របស់អ្នកសិន (លេខកូដ 6 ខ្ទង់ក្នុង App) ទើបចូលបាន។',
 ];
