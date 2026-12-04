@@ -101,6 +101,15 @@ class AuthController extends Controller
             app(\App\Services\DepositService::class)->require($member);
         }
 
+        if ($status === 'pending') {
+            \App\Services\StaffAlert::send(
+                'សមាជិកថ្មីរង់ចាំអនុម័ត',
+                $user->name . ($external ? ' (អ្នកខាងក្រៅ)' : '') . ' បានចុះឈ្មោះ ហើយកំពុងរង់ចាំការអនុម័ត។',
+                '/members?tab=pending',
+                'staff',
+            );
+        }
+
         $message = $status === 'pending' ? __('account.REGISTERED_PENDING') : 'User registered successfully';
 
         return $this->tokenResponse($user, $message, 'auth_token', 201);

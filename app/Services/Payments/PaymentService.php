@@ -272,6 +272,14 @@ class PaymentService
     /** What "paid" means for each purpose. */
     private function applyToPayable(Payment $payment): void
     {
+        \App\Services\StaffAlert::send(
+            'បានទទួលប្រាក់តាម KHQR',
+            number_format((float) ($payment->amount_khr ?? $payment->amount)) . '៛ · ' . ($payment->purpose === 'deposit' ? 'ប្រាក់កក់' : 'ពិន័យ')
+                . ' · ' . ($payment->user?->name ?? '') . ' · ' . $payment->tran_id,
+            '/fines/payments',
+            'payment',
+        );
+
         if ($payment->purpose === 'fine') {
             $fine = Fine::whereKey($payment->payable_id)->lockForUpdate()->first();
 
