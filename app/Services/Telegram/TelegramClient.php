@@ -81,9 +81,11 @@ class TelegramClient
 
             return $json;
         } catch (\Throwable $e) {
-            Log::warning("Telegram {$method} error: " . $e->getMessage());
+            // The bot token is part of the URL: never write it to the log
+            $error = str_replace($this->token, '***', $e->getMessage());
+            Log::warning("Telegram {$method} error: " . $error);
 
-            return ['ok' => false, 'description' => $e->getMessage()];
+            return ['ok' => false, 'description' => $error];
         }
     }
 
