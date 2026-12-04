@@ -12,7 +12,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // The Telegram client needs the bot token from config (the container would pass an empty one).
+        $this->app->singleton(\App\Services\Telegram\TelegramClient::class, fn () => \App\Services\Telegram\TelegramClient::make());
     }
 
     public function boot(): void
