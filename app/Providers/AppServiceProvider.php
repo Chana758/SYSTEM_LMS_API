@@ -18,6 +18,20 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // A member rated a book: tell the staff group
+        \App\Models\BookReview::saved(function (\App\Models\BookReview $r) {
+            if (! $r->wasRecentlyCreated && ! $r->wasChanged(['rating', 'comment'])) {
+                return;
+            }
+            $r->loadMissing('book:id,title', 'member.user:id,name');
+            \App\Services\StaffAlert::send(
+                'វាយតម្លៃសៀវភៅ ' . str_repeat('⭐', max(1, min(5, (int) $r->rating))),
+                ($r->member?->user?->name ?? '') . ' · «' . ($r->book?->title ?? '') . '»' . ($r->comment ? ': ' . mb_substr($r->comment, 0, 200) : ''),
+                '/books/' . $r->book_id,
+                'review',
+            );
+        });
+
         // Every in-app notification also goes to Telegram / e-mail (after the response, so pages stay fast).
         Notification::created(function (Notification $n) {
             $send = fn () => rescue(fn () => app(NotificationDelivery::class)->deliver($n), null, true);
