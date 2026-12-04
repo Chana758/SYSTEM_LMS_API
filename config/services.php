@@ -19,6 +19,8 @@ return [
         'token'          => env('TELEGRAM_BOT_TOKEN', ''),
         'username'       => env('TELEGRAM_BOT_USERNAME', ''),
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', ''),
+        // Library staff group: add the bot to the group, send /chatid there, paste the number here
+        'staff_chat_id'  => env('TELEGRAM_STAFF_CHAT_ID', ''),
     ],
 
     'mailgun' => [

@@ -27,7 +27,10 @@ class NotificationDelivery
 
         $pref = $user->preference;
 
-        if ($user->telegram_chat_id && $this->telegram->enabled() && ($pref?->telegram_notifications ?? true)) {
+        // Staff alerts already went to the staff group in one message
+        $inGroup = $n->notes === StaffAlert::MARK && StaffAlert::groupId() !== '';
+
+        if (! $inGroup && $user->telegram_chat_id && $this->telegram->enabled() && ($pref?->telegram_notifications ?? true)) {
             $out['telegram'] = $this->telegram->send(
                 (string) $user->telegram_chat_id,
                 $this->telegramText($n),
@@ -35,7 +38,7 @@ class NotificationDelivery
             );
         }
 
-        if (self::mailReady() && $user->email && ! str_ends_with($user->email, '.local') && ($pref?->email_notifications ?? true)) {
+        if ($n->notes !== StaffAlert::MARK && self::mailReady() && $user->email && ! str_ends_with($user->email, '.local') && ($pref?->email_notifications ?? true)) {
             try {
                 Mail::to($user->email, $user->name)->send(new LibraryNotificationMail($n, $user->name));
                 $out['email'] = true;

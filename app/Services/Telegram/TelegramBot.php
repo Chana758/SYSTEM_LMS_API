@@ -46,8 +46,16 @@ class TelegramBot
         $chatId = isset($msg['chat']['id']) ? (string) $msg['chat']['id'] : null;
         $text = trim((string) ($msg['text'] ?? ''));
 
-        // Private chats only: never link a group to someone's account.
-        if (! $chatId || ($msg['chat']['type'] ?? '') !== 'private' || $text === '') {
+        if (! $chatId || $text === '') {
+            return;
+        }
+
+        // Groups: only tell staff the group's id (for TELEGRAM_STAFF_CHAT_ID); never link a group to an account.
+        if (($msg['chat']['type'] ?? '') !== 'private') {
+            if (preg_match('/^\/(chatid|id)(@\w+)?$/i', $text)) {
+                $this->client->send($chatId, "🆔 Chat ID របស់ក្រុមនេះ៖ <code>{$chatId}</code>\nដាក់ក្នុង <code>.env</code>៖\n<code>TELEGRAM_STAFF_CHAT_ID={$chatId}</code>");
+            }
+
             return;
         }
 
