@@ -8,6 +8,7 @@ use App\Http\Requests\Catalog\StoreBookRequest;
 use App\Http\Requests\Catalog\UpdateBookRequest;
 use App\Models\Book;
 use App\Models\BookCopy;
+use App\Models\Member;
 use App\Models\Reservation;
 use App\Services\ReservationService;
 use Illuminate\Http\Request;
@@ -73,6 +74,7 @@ class BookController extends Controller
         $books = Book::withCount('borrows')
             ->with('category')
             ->orderByDesc('borrows_count')
+            ->orderBy('title')
             ->limit($limit)
             ->get();
 
@@ -110,13 +112,25 @@ class BookController extends Controller
     }
 
     /** Show one book with details and count the view. */
-    public function show(Book $book)
+    public function show(Request $request, Book $book)
     {
         $book->increment('views_count');
 
-        return response()->json(
-            $book->load('category', 'bookCopies', 'reviews.member.user')
-        );
+        $book->load([
+            'category',
+            'bookCopies',
+            'reviews' => fn ($q) => $q->with('member.user')->latest(),
+        ]);
+
+        // What the current user may do with reviews on this page (CAT2)
+        $member = Member::where('user_id', $request->user()->id)->first();
+        $book->setAttribute('review_access', [
+            'is_member'  => (bool) $member,
+            'can_review' => $member && BookReviewController::hasBorrowed($member->id, $book->id),
+            'member_id'  => $member?->id,
+        ]);
+
+        return response()->json($book);
     }
 
     /** Update a book and replace its cover image if a new one is uploaded. */
