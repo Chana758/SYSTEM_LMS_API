@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\BookReview;
 use App\Models\Member;
 use Illuminate\Http\Request;
+use App\Models\BorrowTransaction;
 
 class BookReviewController extends Controller
 {
@@ -32,6 +33,18 @@ class BookReviewController extends Controller
             return response()->json(['message' => 'This user is not a member.'], 403);
         }
 
+        $hasBorrowed = BorrowTransaction::where('member_id', $member->id)
+            ->whereHas('bookCopy', function ($q) use ($book) {
+                $q->withTrashed()->where('book_id', $book->id);
+            })
+            ->exists();
+
+        if (!$hasBorrowed) {
+            return response()->json([
+                'message' => 'You can only review books you have borrowed.',
+            ], 403);
+        }
+
         $review = BookReview::updateOrCreate(
             ['book_id' => $book->id, 'member_id' => $member->id],
             $validated
@@ -43,6 +56,25 @@ class BookReviewController extends Controller
             'message' => 'Review submitted successfully.',
             'review'  => $review->load('member.user'),
         ], 201);
+    }
+
+    /** Let a member delete their own review, then refresh the book's rating. */
+    public function destroy(Request $request, BookReview $review)
+    {
+        $member = Member::where('user_id', $request->user()->id)->first();
+
+        if (!$member || $review->member_id !== $member->id) {
+            return response()->json(['message' => 'You can only delete your own review.'], 403);
+        }
+
+        $book = Book::find($review->book_id);
+        $review->delete();
+
+        if ($book) {
+            $this->recalculateRating($book);
+        }
+
+        return response()->json(['message' => 'Review deleted successfully.']);
     }
 
     /** Recalculate the book's average rating and review count from all its reviews. */

@@ -25,6 +25,7 @@ class MemberController extends Controller
                 $q->where('membership_no', 'ilike', "%{$search}%")
                   ->orWhere('name_en', 'ilike', "%{$search}%")
                   ->orWhere('student_id', 'ilike', "%{$search}%")
+                  ->orWhere('class_name', 'ilike', "%{$search}%")
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('name', 'ilike', "%{$search}%")
                          ->orWhere('email', 'ilike', "%{$search}%");
@@ -48,9 +49,26 @@ class MemberController extends Controller
             $query->where('membership_type', $request->input('membership_type'));
         }
 
-        $members = $query->latest()->paginate($request->input('per_page', 15));
+                $members = $query->latest()->paginate($request->input('per_page', 15));
 
-        return response()->json($members);
+        // Counts across ALL members (not just this page, and not affected by filters)
+        $counts = Member::query()
+            ->selectRaw("
+                COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE status = 'active') AS active,
+                COUNT(*) FILTER (WHERE status = 'inactive') AS inactive,
+                COUNT(*) FILTER (WHERE status = 'expired') AS expired
+            ")
+            ->first();
+
+        return response()->json(array_merge($members->toArray(), [
+            'stats' => [
+                'total'    => (int) $counts->total,
+                'active'   => (int) $counts->active,
+                'inactive' => (int) $counts->inactive,
+                'expired'  => (int) $counts->expired,
+            ],
+        ]));
     }
 
     /** Create a member (user account + member profile). */

@@ -78,6 +78,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('{book}/reviews', [BookReviewController::class, 'index']);
         Route::post('{book}/reviews', [BookReviewController::class, 'store']);
+        Route::delete('/reviews/{review}', [BookReviewController::class, 'destroy']);
 
         Route::middleware('role:admin,librarian')->group(function () {
             Route::post('/', [BookController::class, 'store']);
