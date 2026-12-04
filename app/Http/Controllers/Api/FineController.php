@@ -23,6 +23,8 @@ class FineController extends Controller
 
         if ($request->filled('status')) $query->where('status', $request->status);
         if ($request->filled('reason')) $query->where('reason', $request->reason);
+        // The borrow desk pays one member's fines without leaving the scan page
+        if ($request->filled('member_id')) $query->whereHas('borrow', fn ($q) => $q->where('member_id', (int) $request->member_id));
         if ($request->filled('search')) {
             $search = $request->search;
             $query->whereHas('borrow.member.user', fn ($q) => $q->where('name', 'ilike', "%{$search}%"));

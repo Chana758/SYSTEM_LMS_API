@@ -39,4 +39,5 @@ return [
     'EMAIL_VERIFIED'        => 'E-mail confirmed ✅ You can now enter the library.',
     'EMAIL_ALREADY_VERIFIED'=> 'This e-mail is already confirmed.',
     'PHONE_TAKEN'           => 'This phone number already has an account.',
+    'RESERVE_PAUSED_NO_SHOW' => 'Two set-aside books were not collected in 30 days, so reserving is paused. Please see the librarian.',
 ];
