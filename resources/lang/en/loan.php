@@ -22,4 +22,5 @@ return [
     'SELF_BORROWED'           => 'Borrowed ":title"',
     'SELF_DONE'               => ':count book(s) borrowed. Thank you!',
     'SELF_DONE_NONE'          => 'No books borrowed.',
+    'OVERDUE_BOOK'            => 'Please return the overdue book first: “:title” (:days days late).',
 ];

@@ -36,6 +36,8 @@ class LoanPolicy
             'loan_days'        => (int) $rules['loan_days'],
             'overdue'          => $overdue,
             'unpaid_fines_khr' => $unpaid,
+            // Fine still growing on books not back yet (charged for real when returned)
+            'accruing_fines_khr' => $this->accruingFines($member, (int) $rules['fine_per_day']),
             'refusal'          => $this->refusal($member, $active, $unpaid),
         ];
     }
@@ -45,6 +47,17 @@ class LoanPolicy
     {
         if ($block = $this->accountStatus->borrowBlock($member)) {
             return $block;
+        }
+
+        // 05/12: a book past its due date must come back before a new one goes out
+        if ($late = $this->oldestOverdue($member)) {
+            return [
+                'code'    => 'OVERDUE_BOOK',
+                'message' => __('loan.OVERDUE_BOOK', [
+                    'title' => $late->bookCopy?->book?->title ?? '—',
+                    'days'  => $late->days_late,
+                ]),
+            ];
         }
 
         $unpaid ??= (float) $member->fines()->where('fines.status', 'unpaid')->sum('fines.amount');
@@ -65,6 +78,37 @@ class LoanPolicy
         }
 
         return null;
+    }
+
+    /** Loans past their due date (status may still say "borrowed" until the nightly job runs). */
+    private function overdueQuery(Member $member)
+    {
+        return BorrowTransaction::where('member_id', $member->id)
+            ->where(fn ($q) => $q->where('status', 'overdue')
+                ->orWhere(fn ($q2) => $q2->where('status', 'borrowed')->where('due_date', '<', now()->startOfDay())));
+    }
+
+    /** The loan that is late the longest, with days_late set, or null. */
+    public function oldestOverdue(Member $member): ?BorrowTransaction
+    {
+        $late = $this->overdueQuery($member)->with('bookCopy.book:id,title')->orderBy('due_date')->first();
+        if ($late) {
+            $late->days_late = max(1, (int) \Illuminate\Support\Carbon::parse($late->due_date)->startOfDay()->diffInDays(now()->startOfDay()));
+        }
+
+        return $late;
+    }
+
+    private function accruingFines(Member $member, int $perDay): float
+    {
+        if ($perDay <= 0) {
+            return 0;
+        }
+        $today = now()->startOfDay();
+
+        return (float) $this->overdueQuery($member)->get(['due_date'])->sum(
+            fn ($b) => max(0, (int) \Illuminate\Support\Carbon::parse($b->due_date)->startOfDay()->diffInDays($today)) * $perDay
+        );
     }
 
     private function activeLoans(Member $member): int
