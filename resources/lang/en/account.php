@@ -25,4 +25,8 @@ return [
     'IMPORT_DONE'                => 'Imported :count accounts.',
     'PIN_TOO_SIMPLE' => 'This PIN is too easy to guess. Choose another.',
     'PIN_SAVED'      => 'PIN saved. You can now borrow at the self-checkout kiosk.',
+    'TELEGRAM_OFF'      => 'The Telegram bot is not set up on the server.',
+    'TELEGRAM_UNLINKED' => 'Telegram disconnected.',
+    'TEST_TITLE'        => 'Test message from the library',
+    'TEST_BODY'         => 'If you can read this, notifications work ✅ (:time)',
 ];

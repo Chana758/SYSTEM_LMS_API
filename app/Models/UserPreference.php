@@ -12,6 +12,7 @@ class UserPreference extends Model
         'theme',
         'language',
         'email_notifications',
+        'telegram_notifications',
         'sms_notifications',
         'push_notifications',
         'overdue_alerts',

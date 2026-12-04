@@ -11,8 +11,7 @@ use App\Http\Controllers\Api\{
     ReservationController, ScanController, SettingController,BookCopyController,UserRoleController,
     RemoteScanController,
     KioskController, DoorController, VisitController, KioskDeviceController, LoginLogController,
-    ScanMemberController
-};
+    ScanMemberController, TelegramController};
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -44,6 +43,12 @@ Route::prefix('auth')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('change-password', [AuthController::class, 'changePassword']);
         Route::post('pin', [AuthController::class, 'setPin'])->middleware('throttle:5,1');
+
+        // Telegram bot link + test message on every channel
+        Route::get('telegram', [TelegramController::class, 'status']);
+        Route::post('telegram/link', [TelegramController::class, 'link'])->middleware('throttle:10,1');
+        Route::delete('telegram', [TelegramController::class, 'unlink']);
+        Route::post('notify-test', [TelegramController::class, 'test'])->middleware('throttle:5,1');
         Route::put('profile/account', [AccountController::class, 'update']);
         Route::post('profile/avatar', [AvatarController::class, 'update']);
         Route::delete('profile/avatar', [AvatarController::class, 'destroy']);
@@ -351,6 +356,9 @@ Route::middleware(['auth:sanctum', 'role:kiosk'])->prefix('kiosk')->group(functi
     Route::post('self/borrow', [KioskController::class, 'selfBorrow'])->middleware('throttle:60,1');
     Route::post('self/finish', [KioskController::class, 'selfFinish']);
 });
+
+// Telegram bot webhook (production); checked with TELEGRAM_WEBHOOK_SECRET
+Route::post('telegram/webhook', [TelegramController::class, 'webhook'])->middleware('throttle:120,1');
 
 // Door controller (ESP32 + relay) polls with its own key; no user login.
 Route::get('door/{device}/poll', [DoorController::class, 'poll'])

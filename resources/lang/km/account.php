@@ -25,4 +25,8 @@ return [
     'IMPORT_DONE'                => 'បាន Import :count គណនី។',
     'PIN_TOO_SIMPLE' => 'PIN នេះងាយទាយពេក។ សូមជ្រើសលេខផ្សេង។',
     'PIN_SAVED'      => 'បានរក្សាទុក PIN។ អ្នកអាចខ្ចីសៀវភៅដោយខ្លួនឯងនៅ Kiosk បានហើយ។',
+    'TELEGRAM_OFF'      => 'Telegram Bot មិនទាន់កំណត់នៅលើ Server ទេ។',
+    'TELEGRAM_UNLINKED' => 'បានផ្តាច់ Telegram។',
+    'TEST_TITLE'        => 'សារតេស្តពីបណ្ណាល័យ',
+    'TEST_BODY'         => 'បើអ្នកឃើញសារនេះ ការជូនដំណឹងដំណើរការល្អ ✅ (:time)',
 ];

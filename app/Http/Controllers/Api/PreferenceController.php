@@ -21,6 +21,7 @@ class PreferenceController extends Controller
         $validated = $request->validate([
             'dark_mode' => ['sometimes', 'boolean'],
             'email_notifications' => ['sometimes', 'boolean'],
+            'telegram_notifications' => ['sometimes', 'boolean'],
             'sms_notifications' => ['sometimes', 'boolean'],
             'push_notifications' => ['sometimes', 'boolean'],
             'overdue_alerts' => ['sometimes', 'boolean'],
