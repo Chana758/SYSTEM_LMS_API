@@ -23,6 +23,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password', 'remember_token', 'qr_login_token', 'pin', 'pin_failed_attempts',
         'telegram_chat_id', 'telegram_link_code', 'telegram_link_expires_at',
+        'email_code', 'email_code_expires_at', 'email_code_attempts',
     ];
 
     protected $casts = [

@@ -27,12 +27,18 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
  */
 class MemberAccountController extends Controller
 {
-    /** GET /member-accounts/pending: registrations waiting for approval. */
+    /**
+     * GET /member-accounts/pending: people who signed up themselves and still need the
+     * one-time desk check before borrowing (and, if Settings asks for it, approval to enter).
+     */
     public function pending(Request $request)
     {
         // Ready first: deposit already paid (KHQR), then those who sent an ID photo, then oldest.
         $members = Member::with('user')
-            ->whereHas('user', fn ($q) => $q->where('status', 'pending'))
+            ->where(fn ($q) => $q
+                ->whereHas('user', fn ($u) => $u->where('status', 'pending'))
+                ->orWhere(fn ($r) => $r->where('source', 'register')->whereNull('borrow_verified_at')
+                    ->whereHas('user', fn ($u) => $u->whereIn('status', ['active', 'pending']))))
             ->orderByRaw("CASE WHEN deposit_status = 'paid' THEN 0 ELSE 1 END")
             ->orderByRaw('CASE WHEN id_document IS NULL THEN 1 ELSE 0 END')
             ->oldest()
@@ -41,10 +47,15 @@ class MemberAccountController extends Controller
         return response()->json($members);
     }
 
-    /** POST /member-accounts/{member}/approve: staff checked the ID card and chose the type. */
+    /**
+     * POST /member-accounts/{member}/approve (= "verify"): staff saw the ID card / letter at the
+     * desk, chose the type, and (externals) took the deposit. From now on the member may borrow.
+     */
     public function approve(Request $request, Member $member)
     {
         $data = $request->validate([
+            // The desk must say it really looked at the document
+            'id_checked'      => ['accepted'],
             'membership_type' => ['required', 'string', Rule::exists('membership_types', 'code')->where('is_active', true)],
             'student_id'      => ['nullable', 'string', 'max:30', Rule::unique('members', 'student_id')->ignore($member->id)],
             'expiry_date'     => ['nullable', 'date', 'after:today'],
@@ -52,13 +63,16 @@ class MemberAccountController extends Controller
             'deposit_paid_cash' => ['nullable', 'boolean'],
         ]);
 
-        if ($member->user?->status !== 'pending') {
+        $needsCheck = $member->user?->status === 'pending'
+            || ($member->source === 'register' && ! $member->borrow_verified_at);
+        if (! $needsCheck) {
             return response()->json(['message' => __('account.NOT_PENDING')], 422);
         }
 
         $type = MembershipType::where('code', $data['membership_type'])->first();
+        $staff = $request->user();
 
-        DB::transaction(function () use ($member, $data, $type) {
+        DB::transaction(function () use ($member, $data, $type, $staff) {
             $member->update(array_filter([
                 'membership_type'  => $type->code,
                 'max_borrow_limit' => $type->max_books,
@@ -67,8 +81,22 @@ class MemberAccountController extends Controller
                 'status'           => 'active',
             ], fn ($v) => ! is_null($v)));
 
-            $member->user->forceFill(['status' => 'active'])->save();
+            $member->forceFill([
+                'borrow_verified_at'  => now(),
+                'borrow_verified_by'  => $staff->id,
+                'borrow_verified_via' => 'staff',
+            ])->save();
+
+            // Seen in person with an ID: the e-mail no longer matters for the door
+            $member->user->forceFill([
+                'status'            => 'active',
+                'email_verified_at' => $member->user->email_verified_at ?? now(),
+            ])->save();
         });
+
+        // Audit: who checked whom (shown in the login / activity logs)
+        \App\Services\LoginLogger::record('staff_verify', $member->user, true,
+            'by ' . $staff->name . ' <' . $staff->email . '> as ' . $type->code);
 
         // Said "external" at sign-up but staff found they are a student: no deposit owed.
         $member = $member->fresh();

@@ -14,6 +14,7 @@ class MembershipType extends Model
     'loan_days', 'max_books', 'max_renewals', 'renew_days', 'fine_per_day',
     'deposit_amount',
     'self_checkout',
+    'max_reservations',
 ];
 
 protected $casts = [
@@ -25,6 +26,7 @@ protected $casts = [
     'fine_per_day' => 'integer',
     'deposit_amount' => 'integer',
     'self_checkout'  => 'boolean',
+    'max_reservations' => 'integer',
 ];
 
 /** Fallback used when a member has an unknown/legacy type code. */

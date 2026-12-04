@@ -27,7 +27,8 @@ class RegisterRequest extends FormRequest
             'name'              => ['required', 'string', 'max:100'],
             'email'             => ['required', 'email', 'max:255', 'unique:users,email'],
             'password'          => ['required', 'confirmed', 'min:8'],
-            'phone'             => ['required', 'string', 'max:20'],
+            // One person = one account: the same phone cannot sign up twice
+            'phone'             => ['required', 'string', 'max:20', 'unique:users,phone'],
             // "school" = says they belong to this institution (staff still check),
             // "external" = from outside: deposit is asked for right away.
             'origin'            => ['nullable', 'in:school,external'],
@@ -54,6 +55,7 @@ class RegisterRequest extends FormRequest
             'password.confirmed' => __('validation.custom.password.confirmed'),
             'phone.required' => __('validation.custom.phone.required'),
             'phone.max' => __('validation.custom.phone.max'),
+            'phone.unique' => __('account.PHONE_TAKEN'),
         ];
     }
 }

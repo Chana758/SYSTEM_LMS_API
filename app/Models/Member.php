@@ -38,6 +38,9 @@ class Member extends Model
         'join_date',
         'expiry_date',
         'status',
+        'borrow_verified_at',
+        'borrow_verified_by',
+        'borrow_verified_via',
         'remarks',
     ];
 
@@ -61,6 +64,7 @@ class Member extends Model
         'deposit_refunded' => 'decimal:2',
         'deposit_paid_at' => 'datetime',
         'deposit_refunded_at' => 'datetime',
+        'borrow_verified_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

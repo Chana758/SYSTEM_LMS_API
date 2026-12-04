@@ -126,6 +126,11 @@ class ReservationService
             }
 
             $limit = $this->maxActivePerMember();
+            // Per membership type (externals: 1), never above the library-wide limit
+            $typeLimit = \App\Models\MembershipType::where('code', $member->membership_type)->value('max_reservations');
+            if ($typeLimit !== null) {
+                $limit = min($limit, (int) $typeLimit);
+            }
             if (Reservation::where('member_id', $member->id)->active()->count() >= $limit) {
                 throw new ReservationException("A member can have at most {$limit} active reservations.");
             }

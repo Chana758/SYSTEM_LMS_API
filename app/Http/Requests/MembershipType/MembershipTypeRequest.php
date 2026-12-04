@@ -37,6 +37,8 @@ class MembershipTypeRequest extends FormRequest
             'deposit_amount' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             // Members of this type may borrow alone at the self-checkout kiosk
             'self_checkout'  => ['nullable', 'boolean'],
+            // null = library-wide limit; externals usually 1
+            'max_reservations' => ['nullable', 'integer', 'min:0', 'max:20'],
         ];
     }
 

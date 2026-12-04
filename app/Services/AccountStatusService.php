@@ -57,12 +57,43 @@ class AccountStatusService
         // which is only set when the student activates the account.
         return match (true) {
             $user->status === 'pending'   => $this->reason('ACCOUNT_PENDING'),
+            // Signed up themselves: entering is free, borrowing needs one check at the desk
+            $this->needsBorrowCheck($member) => $this->reason('BORROW_NOT_VERIFIED'),
             $member->status === 'inactive' => $this->reason('MEMBER_INACTIVE'),
             $user->status === 'suspended' => $this->suspendedReason($user),
             $this->isExpired($member)     => $this->expiredReason($member),
             $member->deposit_status === 'unpaid' => $this->reason('DEPOSIT_UNPAID', ['amount' => number_format((float) $member->deposit_amount)], 'payments'),
             default                       => null,
         };
+    }
+
+    /** People who signed up themselves must be checked once at the desk before borrowing. */
+    public function needsBorrowCheck(Member $member): bool
+    {
+        return $member->source === 'register' && ! $member->borrow_verified_at;
+    }
+
+    /** What the member app needs to show (e-mail code, borrow check, PIN card). */
+    public function access(User $user): ?array
+    {
+        $member = $user->member;
+        if (! $member) {
+            return null;
+        }
+
+        $type = \App\Models\MembershipType::where('code', $member->membership_type)->first();
+
+        return [
+            'email_verified'     => (bool) $user->email_verified_at,
+            // Must confirm the e-mail before the door opens (signed up themselves, not yet checked)
+            'needs_email_code'   => $member->source === 'register' && ! $user->email_verified_at && ! $member->borrow_verified_at,
+            'borrow_verified'    => ! $this->needsBorrowCheck($member),
+            'external'           => $member->membership_type === 'external',
+            'self_checkout'      => (bool) ($type?->self_checkout),
+            'max_books'          => (int) ($type?->max_books ?? \App\Models\MembershipType::defaults()['max_books']),
+            'deposit_status'     => $member->deposit_status,
+            'deposit_amount'     => (float) $member->deposit_amount,
+        ];
     }
 
     public function isExpired(Member $member): bool
