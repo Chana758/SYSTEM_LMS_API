@@ -118,6 +118,11 @@ class ReservationService
                 throw new ReservationException($block['message']);
             }
 
+            // 05/12: return the late book first (same rule as borrowing)
+            if ($late = app(\App\Services\LoanPolicy::class)->oldestOverdue($member)) {
+                throw new ReservationException(__('loan.OVERDUE_BOOK', ['title' => $late->bookCopy?->book?->title ?? '—', 'days' => $late->days_late]));
+            }
+
             // Lock the book so two people can never both get priority 1
             Book::whereKey($bookId)->lockForUpdate()->firstOrFail();
 

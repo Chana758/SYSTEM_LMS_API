@@ -22,4 +22,5 @@ return [
     'SELF_BORROWED'           => 'បានខ្ចី «:title»',
     'SELF_DONE'               => 'បានខ្ចី :count ក្បាល។ សូមអរគុណ!',
     'SELF_DONE_NONE'          => 'មិនបានខ្ចីសៀវភៅទេ។',
+    'OVERDUE_BOOK'            => 'សូមសងសៀវភៅដែលហួសកំណត់ជាមុនសិន៖ «:title» (យឺត :days ថ្ងៃ)។',
 ];
