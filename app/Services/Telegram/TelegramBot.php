@@ -69,6 +69,12 @@ class TelegramBot
             ->where('telegram_link_expires_at', '>', now())
             ->first();
 
+        if (! $user && ($linked = $this->userFor($chatId))) {
+            $this->client->send($chatId, '✅ Telegram នេះបានភ្ជាប់ជាមួយ <b>' . e($linked->name) . "</b> រួចហើយ។\n\n" . $this->commands());
+
+            return;
+        }
+
         if (! $user) {
             $this->client->send($chatId, "⚠️ កូដនេះផុតកំណត់ ឬមិនត្រឹមត្រូវ។\nសូមចូល App → <b>ប្រវត្តិរូប</b> → ចុច <b>ភ្ជាប់ Telegram</b> ម្តងទៀត។\n\n<i>This link has expired. Tap “Connect Telegram” in your profile again.</i>");
 

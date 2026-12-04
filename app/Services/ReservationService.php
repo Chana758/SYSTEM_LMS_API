@@ -84,25 +84,7 @@ class ReservationService
     /** Send a notification to all admins and librarians (optionally except one user). */
     protected function notifyStaff(string $title, string $message, string $link, ?int $exceptUserId = null): void
     {
-        $ids = User::whereHas('role', fn ($q) => $q->whereIn('name', ['admin', 'librarian']))
-            ->when($exceptUserId, fn ($q) => $q->where('id', '!=', $exceptUserId))
-            ->pluck('id');
-
-        if ($ids->isEmpty()) {
-            return;
-        }
-
-        Notification::insert($ids->map(fn ($id) => [
-            'user_id'    => $id,
-            'title'      => $title,
-            'message'    => $message,
-            'type'       => 'reservation',
-            'link'       => $link,
-            'is_read'    => false,
-            'sent_at'    => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ])->all());
+        \App\Services\StaffAlert::send($title, $message, $link, 'reservation', $exceptUserId);
     }
 
     /** Keep priority_order as 1..n with no gaps so queue position is always correct. */
