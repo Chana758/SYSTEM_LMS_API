@@ -135,6 +135,16 @@ class ReservationService
                 throw new ReservationException("A member can have at most {$limit} active reservations.");
             }
 
+            // 05/12: book was set aside twice and never collected in 30 days → pause reserving
+            $noShows = Reservation::where('member_id', $member->id)
+                ->where('status', Reservation::EXPIRED)
+                ->whereNotNull('ready_at')
+                ->where('expired_at', '>=', now()->subDays(30))
+                ->count();
+            if (! $this->isStaff($actor) && $noShows >= 2) {
+                throw new ReservationException(__('account.RESERVE_PAUSED_NO_SHOW'));
+            }
+
             if ($this->freeCopies($bookId) > 0) {
                 throw new ReservationException('This book is currently available. Please borrow it directly.');
             }
