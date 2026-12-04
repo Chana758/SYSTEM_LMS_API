@@ -53,7 +53,9 @@ class BookController extends Controller
         }
 
         if ($request->get('sort') === 'popular') {
-            $query->orderByDesc('rating_avg');
+            $query->withCount('borrows')
+                  ->orderByDesc('borrows_count')
+                  ->orderBy('title'); // stable order when counts tie
         } else {
             $query->latest();
         }
