@@ -43,8 +43,12 @@ class FineRuleController extends Controller
         }
         unset($data['overdue']);
 
+        // New rate shows at once on books still out late (not only after the nightly run)
+        // (all types: a rate saved earlier is also applied now)
+        $recalculated = app(\App\Services\OverdueFineService::class)->recalcOpen();
+
         return response()->json([
-            'message' => __('payments.RULES_SAVED'),
+            'message' => $recalculated ? __('payments.RULES_SAVED_RECALC', ['n' => $recalculated]) : __('payments.RULES_SAVED'),
             'rules'   => FineRules::save($data) + ['overdue' => $this->overdue()],
         ]);
     }

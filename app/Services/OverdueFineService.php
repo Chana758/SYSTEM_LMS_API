@@ -84,6 +84,27 @@ class OverdueFineService
         }
     }
 
+    /**
+     * 05/12: after the admin changes a fine per day, bring every book still out late to the new
+     * rate at once (no notifications). Fines of books already returned keep their amount.
+     */
+    public function recalcOpen(?array $typeCodes = null): int
+    {
+        $count = 0;
+        $this->lateLoans()
+            ->when($typeCodes, fn ($q) => $q->whereHas('member', fn ($m) => $m->whereIn('membership_type', $typeCodes)))
+            ->with('member')
+            ->chunkById(200, function ($loans) use (&$count) {
+                foreach ($loans as $borrow) {
+                    if ($this->accrue($borrow)) {
+                        $count++;
+                    }
+                }
+            });
+
+        return $count;
+    }
+
     /** Every late loan in the library (nightly job). Returns how many fines were touched. */
     public function accrueAll(): int
     {

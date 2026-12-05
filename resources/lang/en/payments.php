@@ -46,4 +46,5 @@ return [
     'ACCOUNT_CHANGED_TITLE'       => '⚠️ :cur receiving account changed',
     'ACCOUNT_CHANGED_BODY'        => ':who changed it to: :what. If this was not you, check at once.',
     'RULES_SAVED' => 'Fine rules saved.',
+    'RULES_SAVED_RECALC' => 'Saved. :n overdue fines recalculated at the new rate.',
 ];
