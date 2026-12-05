@@ -21,6 +21,9 @@ class NotificationRequest extends FormRequest
             'broadcast' => ['required', 'boolean'],
             // required only when NOT broadcasting to everyone
             'user_id'   => ['required_if:broadcast,false', 'nullable', 'exists:users,id'],
+            // 05/12: where to send — 🔔 in the app and/or 📧 e-mail (at least one)
+            'channels'   => ['sometimes', 'array', 'min:1'],
+            'channels.*' => ['in:app,email'],
         ];
     }
 

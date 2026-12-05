@@ -61,4 +61,7 @@ return [
     'SCHOOL_CARD_ON'  => 'បានភ្ជាប់កាតសាលា។ ស្កេនចូលទ្វារបានភ្លាម។',
     'SCHOOL_CARD_OFF' => 'បានផ្តាច់កាតសាលា។ QR ក្នុងទូរស័ព្ទនៅប្រើបាន។',
     'TELEGRAM_STAFF_ONLY' => 'Telegram Bot សម្រាប់បុគ្គលិកប៉ុណ្ណោះ។ ការរំលឹករបស់អ្នកនៅក្នុង 🔔 ការជូនដំណឹង។',
+    'MAIL_OFF' => 'Server មិនទាន់កំណត់ការផ្ញើ Email (MAIL_MAILER)។',
+    'MAIL_NONE' => ':n នាក់គ្មាន Email ឬបិទ Email',
+    'MAIL_LIMIT' => ':n នាក់មិនបានផ្ញើ ព្រោះកំណត់អតិបរមា :max Email ម្តង',
 ];
