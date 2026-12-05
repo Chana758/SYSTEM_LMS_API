@@ -17,7 +17,9 @@ use Illuminate\Console\Command;
  */
 class NotifyOverdueBorrows extends Command
 {
-    protected $signature = 'notifications:overdue {--no-staff : do not send the staff summary}';
+    protected $signature = 'notifications:overdue
+        {--no-staff : do not send the staff summary}
+        {--resend-staff : send the staff summary again today (e.g. to test the Telegram group)}';
 
     protected $description = 'Remind members of late / due-tomorrow books and send staff a summary of late books';
 
@@ -98,7 +100,7 @@ class NotifyOverdueBorrows extends Command
                 ->where('notes', StaffAlert::MARK)
                 ->whereDate('created_at', now()->toDateString())
                 ->exists();
-            if (! $already) {
+            if (! $already || $this->option('resend-staff')) {
                 $people = $late->pluck('member_id')->unique()->count();
                 $fines = (float) Fine::where('reason', 'overdue')->where('status', 'unpaid')
                     ->whereIn('borrow_id', $late->pluck('id'))->sum('amount');
