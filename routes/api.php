@@ -240,6 +240,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('role:admin,librarian')->group(function () {
         Route::get('payments', [PaymentController::class, 'index']);
+        Route::post('payments/counter', [PaymentController::class, 'counter'])->middleware('throttle:20,1');
         Route::post('payments/{payment}/simulate-paid', [PaymentController::class, 'simulatePaid']);
 
         // End-of-day cash close (once per staff per day, never edited)

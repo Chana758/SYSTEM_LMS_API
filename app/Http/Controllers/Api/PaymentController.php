@@ -35,6 +35,27 @@ class PaymentController extends Controller
         return response()->json($this->present($result['payment'], $result['qr_image'], $result['deeplink']), 201);
     }
 
+    /**
+     * POST /payments/counter {amount_khr, currency, note?} - 05/12 "cashier" (like a café till):
+     * staff types any amount and shows a KHQR. Also the cheap way to test real payments (100៛).
+     * The payment belongs to the staff member who made it; nothing else changes when it is paid.
+     */
+    public function counter(Request $request)
+    {
+        $data = $request->validate([
+            'amount_khr' => ['required', 'numeric', 'min:100', 'max:10000000'],
+            'note'       => ['nullable', 'string', 'max:25'],
+        ]);
+        $staff = $request->user();
+
+        $result = $this->payments->start(
+            $staff, $staff, 'counter', round((float) $data['amount_khr']), $staff, $this->currency($request),
+            $data['note'] ?? null,
+        );
+
+        return response()->json($this->present($result['payment'], $result['qr_image'], $result['deeplink']), 201);
+    }
+
     /** GET /payments/{payment}/status - polled by the QR screen every few seconds. */
     public function status(Request $request, Payment $payment)
     {
@@ -110,6 +131,7 @@ class PaymentController extends Controller
             'fine'           => trim(__('payments.REASON_' . strtoupper($payable?->reason ?? 'OTHER')) . ' - ' . ($payable?->borrow?->bookCopy?->book?->title ?? '')),
             'deposit'        => __('payments.RECEIPT_DEPOSIT'),
             'deposit_refund' => __('payments.RECEIPT_DEPOSIT_REFUND'),
+            'counter'        => 'Library counter',
             default          => $payment->purpose,
         };
 

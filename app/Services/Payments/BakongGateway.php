@@ -81,7 +81,7 @@ class BakongGateway implements PaymentGateway
                 amount: (float) $payment->amount,
                 billNumber: $payment->tran_id,
                 storeLabel: 'Library',
-                terminalLabel: ucfirst(str_replace('_', ' ', $payment->purpose)),
+                terminalLabel: $payment->getAttribute('qr_label') ?: ucfirst(str_replace('_', ' ', $payment->purpose)),
                 expiresInMinutes: max(1, (int) config('payment.qr_lifetime_minutes', 10)),
             )
             : KhqrBuilder::individual(
@@ -92,7 +92,7 @@ class BakongGateway implements PaymentGateway
             currency: $payment->currency,
             billNumber: $payment->tran_id,
             storeLabel: 'Library',
-            terminalLabel: ucfirst(str_replace('_', ' ', $payment->purpose)),
+            terminalLabel: $payment->getAttribute('qr_label') ?: ucfirst(str_replace('_', ' ', $payment->purpose)),
             expiresInMinutes: max(1, (int) config('payment.qr_lifetime_minutes', 10)),
         );
 
