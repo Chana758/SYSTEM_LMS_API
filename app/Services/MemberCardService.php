@@ -70,18 +70,30 @@ class MemberCardService
 
     private function resolveSchoolCard(string $code): ?array
     {
-        if (! VisitSettings::schoolCardEnabled() || ! ($id = self::schoolId($code))) {
+        if (! ($id = self::schoolId($code))) {
             return null;
+        }
+
+        $member = Member::with('user.role', 'user.member')
+            ->whereRaw('UPPER(student_id) = ?', [strtoupper($id)])
+            ->first();
+        if (! $member?->user) {
+            return null; // not one of ours: "unknown card"
+        }
+
+        // A known student, but say clearly why the card is refused (so staff can fix it)
+        if (! VisitSettings::schoolCardEnabled()) {
+            return ['error' => 'SCHOOL_CARD_OFF', 'user' => $member->user];
         }
 
         // Only members marked as holding the university card: a student still waiting
         // for theirs cannot be let in by someone else printing a QR of their ID.
-        $member = Member::with('user.role', 'user.member')
-            ->whereRaw('UPPER(student_id) = ?', [strtoupper($id)])
-            ->where('has_school_card', true)
-            ->first();
+        if (! $member->has_school_card) {
+            return ['error' => 'SCHOOL_CARD_NOT_ISSUED', 'user' => $member->user];
+        }
 
-        return $member?->user ? ['user' => $member->user, 'method' => 'school_card'] : null;
+        // The app account does not need to be activated: entry depends on library membership.
+        return ['user' => $member->user, 'method' => 'school_card'];
     }
 
     /** A fresh digital code for the member's phone. */

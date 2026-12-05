@@ -42,6 +42,12 @@ class User extends Authenticatable
     // Always include has_qr_card in serialized output (the token itself stays hidden)
     protected $appends = ['has_qr_card', 'has_pin', 'has_telegram'];
 
+    /** 05/12: every phone is saved in one form (+855 97… → 097…), whatever screen it came from. */
+    public function setPhoneAttribute($value): void
+    {
+        $this->attributes['phone'] = \App\Support\Phone::normalize($value === null ? null : (string) $value);
+    }
+
     public function getHasTelegramAttribute(): bool
     {
         return ! empty($this->attributes['telegram_chat_id'] ?? null);
