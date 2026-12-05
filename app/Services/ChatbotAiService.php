@@ -150,7 +150,7 @@ PROMPT;
         }
 
         $borrows = BorrowTransaction::where('member_id', $member->id)
-            ->where('status', 'borrowed')
+            ->whereIn('status', ['borrowed', 'overdue'])
             ->with('bookCopy.book')
             ->orderBy('due_date')
             ->get();
