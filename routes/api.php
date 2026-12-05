@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\{
     ReportController,
     ReservationController, ScanController, SettingController,BookCopyController,UserRoleController,
     RemoteScanController,
-    KioskController, DoorController, VisitController, KioskDeviceController, LoginLogController,
+    KioskController, DoorController, VisitController, KioskDeviceController, KioskPairController, LoginLogController,
     ScanMemberController, TelegramController};
 use Illuminate\Support\Facades\Route;
 
@@ -363,8 +363,12 @@ Route::middleware(['auth:sanctum'])
     });
 
 // 13. LIBRARY DOOR: kiosk check-in/out, visits, door controller, login logs (B4.4-B4.9)
+// A tablet joins with the admin's 6-digit code; it never uses /auth/login.
+Route::post('kiosk/pair', [KioskPairController::class, 'pair'])->middleware('throttle:10,1');
+
 Route::middleware(['auth:sanctum', 'role:kiosk'])->prefix('kiosk')->group(function () {
     Route::get('me', [KioskController::class, 'me']);
+    Route::post('sign-out', [KioskPairController::class, 'signOut'])->middleware('throttle:5,1');
     Route::post('scan', [KioskController::class, 'scan'])->middleware('throttle:60,1');
     Route::post('guest', [KioskController::class, 'guest'])->middleware('throttle:20,1');
     Route::get('guests', [KioskController::class, 'guests']);
@@ -400,7 +404,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('kiosk-devices', [KioskDeviceController::class, 'store']);
         Route::put('kiosk-devices/{kioskDevice}', [KioskDeviceController::class, 'update']);
         Route::delete('kiosk-devices/{kioskDevice}', [KioskDeviceController::class, 'destroy']);
-        Route::post('kiosk-devices/{kioskDevice}/reset-password', [KioskDeviceController::class, 'resetPassword']);
+        Route::post('kiosk-devices/{kioskDevice}/pair-code', [KioskDeviceController::class, 'pairCode']);
+        Route::post('kiosk-devices/{kioskDevice}/unpair', [KioskDeviceController::class, 'unpair']);
         Route::post('kiosk-devices/{kioskDevice}/door-key', [KioskDeviceController::class, 'doorKey']);
         Route::post('kiosk-devices/{kioskDevice}/test-door', [KioskDeviceController::class, 'testDoor']);
         Route::get('visit-settings', [KioskDeviceController::class, 'settings']);
