@@ -35,6 +35,8 @@ class User extends Authenticatable
         'pin_locked_until' => 'datetime',
         'telegram_linked_at' => 'datetime',
         'telegram_link_expires_at' => 'datetime',
+        'email_code_expires_at' => 'datetime',
+        'email_code_attempts' => 'integer',
     ];
 
     // Always include has_qr_card in serialized output (the token itself stays hidden)
