@@ -13,6 +13,7 @@ class Fine extends Model
         'borrow_id',
         'amount',      // Riel (FIN1)
         'reason',
+        'title',       // 05/12: rule name, e.g. Lost library card
         'status',
         'paid_at',
         'payment_method',

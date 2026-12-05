@@ -45,6 +45,5 @@ return [
     'ACCOUNT_REMOVED'             => 'Removed. The system goes back to the .env value (if any).',
     'ACCOUNT_CHANGED_TITLE'       => '⚠️ :cur receiving account changed',
     'ACCOUNT_CHANGED_BODY'        => ':who changed it to: :what. If this was not you, check at once.',
-    'PART_TOO_SMALL' => 'A part payment must be at least 100៛.',
-    'PART_NOTE'      => 'part of fine #:id',
+    'RULES_SAVED' => 'Fine rules saved.',
 ];

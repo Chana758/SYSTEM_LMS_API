@@ -15,6 +15,7 @@ class StoreFineRequest extends FormRequest
             // Riel (FIN1). 100 is the smallest KHQR amount.
             'amount'    => ['required', 'numeric', 'min:100', 'max:2000000'],
             'reason'    => ['required', 'in:overdue,damaged,lost,other'],
+            'title'     => ['nullable', 'string', 'max:120'], // name of a rule from Settings -> Fine rules
             'notes'     => ['nullable', 'string', 'max:500'],
         ];
     }

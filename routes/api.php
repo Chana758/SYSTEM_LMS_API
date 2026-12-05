@@ -239,6 +239,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('payment-config', [PaymentController::class, 'config']);
 
     Route::middleware('role:admin,librarian')->group(function () {
+        // 05/12: fine rules (staff read them to fill amounts; admin edits)
+        Route::get('fine-rules', [\App\Http\Controllers\Api\FineRuleController::class, 'index']);
+        Route::put('fine-rules', [\App\Http\Controllers\Api\FineRuleController::class, 'update'])->middleware('role:admin');
         Route::get('payments', [PaymentController::class, 'index']);
         Route::post('payments/counter', [PaymentController::class, 'counter'])->middleware('throttle:20,1');
         Route::post('payments/{payment}/simulate-paid', [PaymentController::class, 'simulatePaid']);
