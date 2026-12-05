@@ -158,10 +158,27 @@ class BookController extends Controller
     /** Add more copies to a book, refresh its stock, and serve waiting reservations. */
     public function addCopies(AddCopiesRequest $request, Book $book)
     {
-        $quantity = $request->validated()['quantity'];
+        $validated = $request->validated();
+        $barcodes = array_values(array_map('trim', $validated['barcodes'] ?? []));
+        $quantity = $barcodes ? count($barcodes) : (int) $validated['quantity'];
 
-        DB::transaction(function () use ($book, $quantity) {
-            $this->generateCopies($book, $quantity);
+        DB::transaction(function () use ($book, $quantity, $barcodes) {
+            if ($barcodes) {
+                // Books that already carry a barcode sticker (e.g. from the old system)
+                foreach ($barcodes as $code) {
+                    BookCopy::create([
+                        'book_id'          => $book->id,
+                        'barcode'          => $code,
+                        'label_printed_at' => now(),
+                        'status'           => 'available',
+                        'condition'        => 'good',
+                        'shelf_location'   => $book->shelf_location,
+                        'acquired_date'    => $book->acquired_date ?? now(),
+                    ]);
+                }
+            } else {
+                $this->generateCopies($book, $quantity);
+            }
 
             // Recalculate from real copies instead of blind increments.
             $book->update([
