@@ -51,7 +51,7 @@ class PaymentService
     }
 
     /** Start (or reuse) a KHQR payment for one unpaid fine. */
-    public function startForFine(Fine $fine, User $payer, ?User $staff = null, string $currency = 'KHR', ?float $part = null): array
+    public function startForFine(Fine $fine, User $payer, ?User $staff = null, string $currency = 'KHR'): array
     {
         if ($fine->status !== 'unpaid') {
             throw ValidationException::withMessages(['fine' => __('payments.FINE_NOT_UNPAID')]);
@@ -62,46 +62,9 @@ class PaymentService
             throw ValidationException::withMessages(['fine' => __('payments.FINE_HAS_NO_MEMBER')]);
         }
 
-        // 05/12: pay part of it now (the rest stays an unpaid fine once this is paid)
-        $amount = self::partOf($fine, $part);
-
-        return $this->start($fine, $owner, 'fine', $amount, $staff, $currency);
+        return $this->start($fine, $owner, 'fine', (float) $fine->amount, $staff, $currency);
     }
 
-    /** The amount to charge now: the whole fine, or a part (whole Riel, 100៛ minimum, not more than owed). */
-    public static function partOf(Fine $fine, ?float $part): float
-    {
-        $owed = (float) $fine->amount;
-        if ($part === null || $part <= 0 || $part >= $owed) {
-            return $owed;
-        }
-        $part = round($part);
-        if ($part < 100) {
-            throw ValidationException::withMessages(['amount' => __('payments.PART_TOO_SMALL')]);
-        }
-
-        return $part;
-    }
-
-    /**
-     * Split $part off an unpaid fine: a new fine for $part (to be marked paid by the caller),
-     * the original keeps the rest and stays unpaid. Same loan and reason, so the daily
-     * overdue count still adds up (it subtracts paid parts).
-     */
-    public static function splitFine(Fine $fine, float $part): Fine
-    {
-        if ($part >= (float) $fine->amount - 0.5) {
-            return $fine;
-        }
-        $piece = $fine->replicate(['paid_at', 'payment_method', 'waived_by']);
-        $piece->amount = $part;
-        $piece->status = 'unpaid';
-        $piece->notes = trim(($fine->notes ? $fine->notes . ' · ' : '') . __('payments.PART_NOTE', ['id' => $fine->id]));
-        $piece->save();
-        $fine->update(['amount' => (float) $fine->amount - $part]);
-
-        return $piece;
-    }
 
     /**
      * Generic start: reuse a pending, unexpired QR for the same item and currency,
@@ -231,17 +194,14 @@ class PaymentService
      * Cash at the desk for a fine (B5.4). Received in Riel and/or Dollars;
      * nothing entered = the exact amount in Riel.
      */
-    public function recordCash(Fine $fine, User $staff, float $receivedKhr = 0, float $receivedUsd = 0, string $changeIn = 'KHR', ?float $part = null): Payment
+    public function recordCash(Fine $fine, User $staff, float $receivedKhr = 0, float $receivedUsd = 0, string $changeIn = 'KHR'): Payment
     {
-        return DB::transaction(function () use ($fine, $staff, $receivedKhr, $receivedUsd, $changeIn, $part) {
+        return DB::transaction(function () use ($fine, $staff, $receivedKhr, $receivedUsd, $changeIn) {
             $fine = Fine::whereKey($fine->id)->lockForUpdate()->firstOrFail();
 
             if ($fine->status !== 'unpaid') {
                 throw ValidationException::withMessages(['fine' => __('payments.FINE_NOT_UNPAID')]);
             }
-
-            // Paying part: this payment covers a new piece; the rest stays unpaid
-            $fine = self::splitFine($fine, self::partOf($fine, $part));
 
             $payment = $this->cash(
                 $fine, (int) ($fine->borrow?->member?->user_id ?? $staff->id), 'fine',
@@ -350,12 +310,7 @@ class PaymentService
             $fine = Fine::whereKey($payment->payable_id)->lockForUpdate()->first();
 
             if ($fine && $fine->status === 'unpaid') {
-                // A part payment pays a piece split off now; the rest stays unpaid
-                $paidPiece = self::splitFine($fine, min((float) $payment->amount_khr, (float) $fine->amount));
-                $paidPiece->update(['status' => 'paid', 'paid_at' => now(), 'payment_method' => 'khqr']);
-                if ($paidPiece->id !== $fine->id) {
-                    $payment->update(['payable_id' => $paidPiece->id]);
-                }
+                $fine->update(['status' => 'paid', 'paid_at' => now(), 'payment_method' => 'khqr']);
             }
 
             Notification::create([

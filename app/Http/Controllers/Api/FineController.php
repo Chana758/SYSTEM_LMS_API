@@ -61,7 +61,7 @@ class FineController extends Controller
             __('payments.NOTIFY_FINE_TITLE'),
             __('payments.NOTIFY_FINE_BODY', [
                 'amount' => number_format((float) $fine->amount),
-                'reason' => __('payments.REASON_' . strtoupper($fine->reason ?? 'OTHER')),
+                'reason' => $fine->title ?: __('payments.REASON_' . strtoupper($fine->reason ?? 'OTHER')),
             ])
         );
 
@@ -88,18 +88,15 @@ class FineController extends Controller
             'received_khr'   => ['nullable', 'numeric', 'min:0'],
             'received_usd'   => ['nullable', 'numeric', 'min:0'],
             'change_in'      => ['nullable', 'in:KHR,USD'],
-            'amount'         => ['nullable', 'numeric', 'min:100'], // 05/12: pay part now
         ]);
 
         $payment = $payments->recordCash(
             $fine, $request->user(),
             (float) ($data['received_khr'] ?? 0), (float) ($data['received_usd'] ?? 0),
-            $data['change_in'] ?? 'KHR',
-            isset($data['amount']) ? (float) $data['amount'] : null
+            $data['change_in'] ?? 'KHR'
         );
 
-        $remaining = $fine->fresh();
-        $fine = \App\Models\Fine::with('borrow.member.user', 'borrow.bookCopy.book')->find($payment->payable_id) ?? $remaining;
+        $fine = $fine->fresh()->load('borrow.member.user', 'borrow.bookCopy.book');
 
         $this->notifyMember(
             $fine,
@@ -113,8 +110,6 @@ class FineController extends Controller
             'payment_id' => $payment->id,
             'change_khr' => (float) $payment->change_khr,
             'change_usd' => (float) $payment->change_usd,
-            // Part payment: what is still owed on the original fine
-            'remaining'  => $remaining->status === 'unpaid' && $remaining->id !== $fine->id ? (float) $remaining->amount : 0,
         ]);
     }
 

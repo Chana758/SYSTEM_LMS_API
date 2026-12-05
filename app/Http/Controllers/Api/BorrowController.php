@@ -241,7 +241,7 @@ class BorrowController extends Controller
             if ($condition === 'damaged') {
                 $createdFines[] = Fine::create([
                     'borrow_id' => $borrow->id,
-                    'amount'    => (float) $request->input('damage_fee', 5000),
+                    'amount'    => (float) $request->input('damage_fee', \App\Support\FineRules::damaged()),
                     'reason'    => 'damaged',
                     'status'    => 'unpaid',
                     'notes'     => $request->input('notes'),
@@ -249,7 +249,8 @@ class BorrowController extends Controller
             }
 
             if ($condition === 'lost') {
-                $lostFeeKhr = $request->input('lost_fee', $borrow->bookCopy->book->price ?? 15000);
+                // Settings -> Fine rules: book price (or the default) + processing fee
+                $lostFeeKhr = $request->input('lost_fee', \App\Support\FineRules::lost($borrow->bookCopy->book));
                 $createdFines[] = Fine::create([
                     'borrow_id' => $borrow->id,
                     'amount'    => (float) $lostFeeKhr,
