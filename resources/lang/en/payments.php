@@ -38,4 +38,11 @@ return [
     'CLOSING_DIFF_TITLE'    => 'Cash difference',
     'CLOSING_DIFF_BODY'     => ':name closed :date with a difference of :khr KHR and $:usd.',
     'WAIVE_NEEDS_ADMIN' => 'Waiving more than :limit៛ needs the admin.',
+    'ACCOUNT_QR_INVALID'          => 'This text or picture is not a valid KHQR. Copy or scan "My KHQR" from the bank app again.',
+    'ACCOUNT_QR_WRONG_CURRENCY'   => 'This QR is a :got account, not :want. In the bank app, switch the account to :want first.',
+    'ACCOUNT_QR_HAS_AMOUNT'       => 'This QR already has an amount (Set Amount). Use "My KHQR" with no amount (0.00).',
+    'ACCOUNT_SAVED'               => 'Saved. New QRs use this account right away.',
+    'ACCOUNT_REMOVED'             => 'Removed. The system goes back to the .env value (if any).',
+    'ACCOUNT_CHANGED_TITLE'       => '⚠️ :cur receiving account changed',
+    'ACCOUNT_CHANGED_BODY'        => ':who changed it to: :what. If this was not you, check at once.',
 ];
