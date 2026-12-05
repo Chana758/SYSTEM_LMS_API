@@ -9,6 +9,8 @@ return [
     'GUEST_WELCOME'        => 'Welcome, :name! Please tap "Guest leaving" when you go.',
     'GUEST_GOODBYE'        => 'Thank you for visiting, :name.',
     'CARD_UNKNOWN'         => 'This card is not recognised. Please see the librarian.',
+    'SCHOOL_CARD_OFF'        => 'This kiosk does not accept school cards yet. Use the QR on "My card", or ask the admin to turn on "Accept school cards" (Settings, Kiosk and door).',
+    'SCHOOL_CARD_NOT_ISSUED' => 'This school card is not registered yet. Use the QR on "My card" or ask the librarian.',
     'CARD_EXPIRED'         => 'This card has expired. Please get a new one at the desk.',
     'DIGITAL_CODE_EXPIRED' => 'The QR on your phone has expired. Please open your card again.',
     'MEMBER_INACTIVE'      => 'This library membership is not active. Please see the librarian.',
