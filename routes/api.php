@@ -100,6 +100,9 @@ Route::middleware('auth:sanctum')->group(function () {
         });
     });
     Route::prefix('book-copies')->middleware('role:admin,librarian')->group(function () {
+        // 05/12: barcode sticker printing
+        Route::get('labels', [BookCopyController::class, 'labels']);
+        Route::post('labels/printed', [BookCopyController::class, 'markLabelsPrinted']);
         Route::patch('{copy}', [BookCopyController::class, 'update']);
         Route::delete('{copy}', [BookCopyController::class, 'destroy']);
     });

@@ -13,11 +13,16 @@ class BookCopy extends Model
     protected $fillable = [
         'book_id',
         'barcode',
+        'label_printed_at',
         'status',
         'condition',
         'shelf_location',
         'acquired_date',
         'notes',
+    ];
+
+    protected $casts = [
+        'label_printed_at' => 'datetime',
     ];
 
     /**

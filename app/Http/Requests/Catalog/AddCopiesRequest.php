@@ -11,7 +11,11 @@ class AddCopiesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'quantity' => ['required', 'integer', 'min:1', 'max:50'],
+            // Either a number of new copies (barcodes generated, labels to print) …
+            'quantity'   => ['required_without:barcodes', 'integer', 'min:1', 'max:50'],
+            // … or the barcodes already stuck on the books (old system labels: nothing to print)
+            'barcodes'   => ['sometimes', 'array', 'min:1', 'max:50'],
+            'barcodes.*' => ['required', 'string', 'distinct', 'regex:/^[A-Za-z0-9][A-Za-z0-9\-\.\/]{2,39}$/', 'unique:book_copies,barcode'],
         ];
     }
 
@@ -24,6 +28,9 @@ class AddCopiesRequest extends FormRequest
     {
         return [
             'quantity.required' => __('validation.custom.book.copies.required') ?: 'Please enter the quantity to add.',
+            'barcodes.*.unique' => 'Barcode :input is already used by another copy.',
+            'barcodes.*.regex'  => 'Barcode :input is not valid (letters, numbers, - . / ; 3–40 characters).',
+            'barcodes.*.distinct' => 'Barcode :input was scanned twice.',
             'quantity.max' => __('validation.custom.book.copies.max') ?: 'You can add at most 50 copies at a time.',
         ];
     }
