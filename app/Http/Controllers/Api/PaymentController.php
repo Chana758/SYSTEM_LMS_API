@@ -54,6 +54,33 @@ class PaymentController extends Controller
         return response()->json($this->present($result['payment'], $result['qr_image'], $result['deeplink']), 201);
     }
 
+    /**
+     * POST /payments/counter-cash {amount_khr, received_khr, received_usd, change_in, note?}
+     * 05/12: the cashier pop-up, paid in cash: counted in the staff member's drawer (daily close).
+     */
+    public function counterCash(Request $request)
+    {
+        $data = $request->validate([
+            'amount_khr'   => ['required', 'numeric', 'min:100', 'max:10000000'],
+            'received_khr' => ['nullable', 'numeric', 'min:0'],
+            'received_usd' => ['nullable', 'numeric', 'min:0'],
+            'change_in'    => ['nullable', 'in:KHR,USD'],
+        ]);
+        $staff = $request->user();
+
+        $payment = $this->payments->cash(
+            $staff, $staff->id, 'counter', round((float) $data['amount_khr']), $staff,
+            (float) ($data['received_khr'] ?? 0), (float) ($data['received_usd'] ?? 0), $data['change_in'] ?? 'KHR'
+        );
+
+        return response()->json([
+            'message'    => __('payments.CASH_RECORDED'),
+            'payment_id' => $payment->id,
+            'change_khr' => (float) $payment->change_khr,
+            'change_usd' => (float) $payment->change_usd,
+        ], 201);
+    }
+
     /** GET /payments/{payment}/status - polled by the QR screen every few seconds. */
     public function status(Request $request, Payment $payment)
     {
