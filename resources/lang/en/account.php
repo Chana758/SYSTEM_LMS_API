@@ -54,4 +54,5 @@ return [
     'KIOSK_STAFF_ONLY' => 'Only a librarian or admin can close the kiosk. Email or password is not correct.',
     'KIOSK_SIGNED_OUT' => 'The kiosk is closed.',
     'KIOSK_UNPAIRED' => 'Tablet disconnected. It needs a new code to join again.',
+    'IMPORT_DONE_UPDATE' => 'Done: :created added · :updated updated (their cards keep working).',
 ];

@@ -216,7 +216,11 @@ class MemberAccountController extends Controller
         $request->validate([
             'file'    => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
             'dry_run' => ['nullable', 'boolean'],
+            // 05/12: new school year — rows whose student_id exists update that member
+            // (class, type, school card, expiry…); the same card keeps working.
+            'update_existing' => ['nullable', 'boolean'],
         ]);
+        $updateMode = $request->boolean('update_existing');
 
         $sheet = Excel::toArray(new class implements ToArray, WithHeadingRow {
             public function array(array $array): void
@@ -232,13 +236,14 @@ class MemberAccountController extends Controller
         $normalized = array_map(fn ($raw) => $this->normalizeRow($raw), $sheet);
         $fileIds = array_values(array_filter(array_map(fn ($r) => strtoupper($r['student_id']), $normalized)));
         $fileEmails = array_values(array_filter(array_map(fn ($r) => $r['email'], $normalized)));
-        $takenIds = $fileIds
-            ? Member::withTrashed()->whereIn(DB::raw('UPPER(student_id)'), $fileIds)->pluck('student_id')
-                ->map(fn ($id) => strtoupper($id))->flip()->all()
+        // student_id (upper) => member, email (lower) => user id
+        $existing = $fileIds
+            ? Member::withTrashed()->whereIn(DB::raw('UPPER(student_id)'), $fileIds)->get(['id', 'user_id', 'student_id', 'deleted_at'])
+                ->keyBy(fn ($m) => strtoupper($m->student_id))->all()
             : [];
         $takenEmails = $fileEmails
-            ? User::withTrashed()->whereIn(DB::raw('LOWER(email)'), $fileEmails)->pluck('email')
-                ->map(fn ($e) => strtolower($e))->flip()->all()
+            ? User::withTrashed()->whereIn(DB::raw('LOWER(email)'), $fileEmails)->get(['id', 'email'])
+                ->mapWithKeys(fn ($u) => [strtolower($u->email) => $u->id])->all()
             : [];
         $seenIds = [];
         $rows = [];
@@ -249,13 +254,17 @@ class MemberAccountController extends Controller
             }
 
             $errors = [];
+            $match = $existing[strtoupper($row['student_id'])] ?? null;
+            $action = $match ? 'update' : 'create';
 
             if ($row['student_id'] === '') {
                 $errors[] = 'student_id is required';
             } elseif (isset($seenIds[$row['student_id']])) {
                 $errors[] = 'student_id appears twice in the file';
-            } elseif (isset($takenIds[strtoupper($row['student_id'])])) {
-                $errors[] = 'student_id already exists';
+            } elseif ($match && $match->deleted_at) {
+                $errors[] = 'student_id belongs to a deleted member (restore it first)';
+            } elseif ($match && ! $updateMode) {
+                $errors[] = 'student_id already exists (tick "update existing" for a new school year)';
             }
 
             if ($row['name'] === '') {
@@ -273,21 +282,26 @@ class MemberAccountController extends Controller
             if ($row['email'] !== '') {
                 if (! filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
                     $errors[] = 'email is not valid';
-                } elseif (isset($takenEmails[$row['email']])) {
+                } elseif (isset($takenEmails[$row['email']]) && $takenEmails[$row['email']] !== $match?->user_id) {
                     $errors[] = 'email already exists';
                 }
             }
 
             $seenIds[$row['student_id']] = true;
-            $rows[] = ['line' => $index + 2, 'data' => $row, 'errors' => $errors];
+            $rows[] = ['line' => $index + 2, 'data' => $row, 'errors' => $errors, 'action' => $action, 'member_id' => $match?->id];
         }
 
         $invalid = array_values(array_filter($rows, fn ($r) => $r['errors']));
+
+        $toUpdate = array_values(array_filter($rows, fn ($r) => $r['action'] === 'update'));
+        $toCreate = array_values(array_filter($rows, fn ($r) => $r['action'] === 'create'));
 
         if ($request->boolean('dry_run') || $invalid) {
             return response()->json([
                 'total'   => count($rows),
                 'valid'   => count($rows) - count($invalid),
+                'will_create' => count($toCreate),
+                'will_update' => count($toUpdate),
                 'invalid' => $invalid,
                 'preview' => array_slice(array_map(fn ($r) => $r['data'], $rows), 0, 20),
                 'imported'=> 0,
@@ -299,10 +313,36 @@ class MemberAccountController extends Controller
         // Imported accounts cannot log in until the student activates (B2.2), so one
         // hash of a random secret serves every row; bcrypt per row would cost seconds.
         $lockedPassword = Hash::make(Str::random(40));
-        $numbers = $this->generateMembershipNos(count($rows));
+        $numbers = $this->generateMembershipNos(count($toCreate));
 
-        DB::transaction(function () use ($rows, $memberRole, $types, $lockedPassword, $numbers) {
-            foreach ($rows as $i => $r) {
+        DB::transaction(function () use ($toCreate, $toUpdate, $memberRole, $types, $lockedPassword, $numbers) {
+            // New school year: same student, same card — only the data changes
+            foreach ($toUpdate as $r) {
+                $d = $r['data'];
+                $member = Member::with('user')->find($r['member_id']);
+                if (! $member) {
+                    continue;
+                }
+                $member->update(array_filter([
+                    'has_school_card'  => $d['has_school_card'],
+                    'name_en'          => $d['name_en'] ?: null,
+                    'gender'           => $d['gender'],
+                    'date_of_birth'    => $d['date_of_birth'],
+                    'class_name'       => $d['class_name'] ?: null,
+                    'membership_type'  => $d['membership_type'],
+                    'max_borrow_limit' => $types[$d['membership_type']],
+                    'expiry_date'      => $d['expiry_date'],
+                    // still on the school list = membership renewed (a suspension stays)
+                    'status'           => $member->status === 'expired' ? 'active' : null,
+                ], fn ($v) => $v !== null));
+                $member->user?->update(array_filter([
+                    'name'  => $d['name'],
+                    'email' => $d['email'] ?: null,
+                    'phone' => $d['phone'] ?: null,
+                ]));
+            }
+
+            foreach ($toCreate as $i => $r) {
                 $d = $r['data'];
 
                 // Status "inactive": the student activates it with student ID + date of birth (B2.2).
@@ -328,17 +368,20 @@ class MemberAccountController extends Controller
                     'membership_type'  => $d['membership_type'],
                     'max_borrow_limit' => $types[$d['membership_type']],
                     'join_date'        => now(),
+                    'expiry_date'      => $d['expiry_date'],
                     'status'           => 'active',
                 ]);
             }
         });
 
         return response()->json([
-            'message'  => __('account.IMPORT_DONE', ['count' => count($rows)]),
+            'message'  => __('account.IMPORT_DONE_UPDATE', ['created' => count($toCreate), 'updated' => count($toUpdate)]),
             'total'    => count($rows),
             'valid'    => count($rows),
             'invalid'  => [],
             'imported' => count($rows),
+            'created'  => count($toCreate),
+            'updated'  => count($toUpdate),
         ], 201);
     }
 
@@ -360,6 +403,8 @@ class MemberAccountController extends Controller
             'membership_type' => strtolower($get('membership_type')) ?: 'student',
             'phone'           => $get('phone'),
             'email'           => strtolower($get('email')),
+            // optional: end of this school year (cards stop working after it)
+            'expiry_date'     => $this->parseDate($raw['expiry_date'] ?? null),
         ];
     }
 

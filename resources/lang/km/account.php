@@ -54,4 +54,5 @@ return [
     'KIOSK_STAFF_ONLY' => 'មានតែ Librarian ឬ Admin ទេដែលអាចបិទ Kiosk។ Email ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។',
     'KIOSK_SIGNED_OUT' => 'Kiosk ត្រូវបានបិទ។',
     'KIOSK_UNPAIRED' => 'បានផ្តាច់ Tablet។ វាត្រូវការលេខកូដថ្មីដើម្បីភ្ជាប់វិញ។',
+    'IMPORT_DONE_UPDATE' => 'រួចរាល់៖ បន្ថែមថ្មី :created នាក់ · ធ្វើបច្ចុប្បន្នភាព :updated នាក់ (កាតដដែលនៅប្រើបាន)។',
 ];
