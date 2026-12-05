@@ -54,10 +54,44 @@ class NotificationDelivery
     /** notes value on a message staff typed to one member (Notifications → Send). */
     public const DIRECT = 'direct_message';
 
+    /** notes value when staff ticked only 🔔 App: never e-mailed. */
+    public const NO_MAIL = 'app_only';
+
     /** Only the important types go out by e-mail (config mail.notify_types), plus staff's direct messages. */
     public static function mailWanted(Notification $n): bool
     {
+        if ($n->notes === self::NO_MAIL) {
+            return false;
+        }
+
         return $n->notes === self::DIRECT || in_array($n->type, (array) config('mail.notify_types', []), true);
+    }
+
+    /** Can this person get library e-mail? (real address + they did not switch e-mail off) */
+    public static function canEmail(\App\Models\User $user): bool
+    {
+        return $user->email && ! self::isTestAddress($user->email)
+            && ($user->preference?->email_notifications ?? true);
+    }
+
+    /** Send a staff-written message by e-mail only (no in-app row). */
+    public static function emailOnly(\App\Models\User $user, string $title, string $message, string $type, ?string $link): bool
+    {
+        if (! self::mailReady() || ! self::canEmail($user)) {
+            return false;
+        }
+        try {
+            Mail::to($user->email, $user->name)->send(new LibraryNotificationMail(
+                new Notification(['title' => $title, 'message' => $message, 'type' => $type, 'link' => $link]),
+                $user->name,
+            ));
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Staff e-mail failed: ' . $e->getMessage());
+
+            return false;
+        }
     }
 
     /** False while MAIL_MAILER is "log"/"array": nothing would really be sent. */

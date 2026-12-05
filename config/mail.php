@@ -135,6 +135,9 @@ return [
      | 05/12: which in-app notification types are ALSO sent by e-mail to members.
      | Only the important ones, so the shared Gmail is not used up / members not spammed.
      */
+    // most e-mails one "send to all members" may send (Gmail ≈500/day, shared with other projects)
+    'broadcast_max' => (int) env('MAIL_BROADCAST_MAX', 100),
+
     'notify_types' => array_values(array_filter(array_map('trim', explode(',', (string) env('MAIL_NOTIFY_TYPES', 'due_soon,overdue,reservation,fine'))))),
 
 ];

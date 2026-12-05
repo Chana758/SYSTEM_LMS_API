@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Notification\NotificationRequest;
 use App\Models\Notification;
 use App\Models\User;
+use App\Services\NotificationDelivery;
 use Illuminate\Http\Request;
 
 class NotificationController extends Controller
@@ -97,47 +98,114 @@ class NotificationController extends Controller
     public function store(NotificationRequest $request)
     {
         $validated = $request->validated();
+        // 05/12: 🔔 app and/or 📧 e-mail. Old clients send no channels: one member = both, everyone = app.
+        $channels = $validated['channels'] ?? ($validated['broadcast'] ? ['app'] : ['app', 'email']);
+        $toApp = in_array('app', $channels, true);
+        $toMail = in_array('email', $channels, true);
+        $mailReady = NotificationDelivery::mailReady();
+        $title = $validated['title'];
+        $message = $validated['message'];
+        $type = $validated['type'];
+        $link = $validated['link'] ?? null;
+
+        if ($toMail && ! $mailReady) {
+            return response()->json(['message' => __('account.MAIL_OFF')], 422);
+        }
 
         if ($validated['broadcast']) {
-            $now   = now();
-            $count = 0;
+            $now = now();
+            $inApp = 0;
+            $mailed = 0;
+            $noEmail = 0;
+            $skipped = 0;
+            $max = (int) config('mail.broadcast_max', 100);
 
             // chunkById keeps memory flat even with thousands of members
             User::whereHas('role', fn ($q) => $q->where('name', 'member'))
-                ->select('id')
-                ->chunkById(500, function ($users) use ($validated, $now, &$count) {
-                    $rows = $users->map(fn ($u) => [
-                        'user_id'    => $u->id,
-                        'title'      => $validated['title'],
-                        'message'    => $validated['message'],
-                        'type'       => $validated['type'],
-                        'link'       => $validated['link'] ?? null,
-                        'is_read'    => false,
-                        'sent_at'    => $now,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ])->all();
-
-                    Notification::insert($rows);
-                    $count += count($rows);
+                ->with('preference')
+                ->select('id', 'name', 'email')
+                ->chunkById(500, function ($users) use ($toApp, $toMail, $title, $message, $type, $link, $now, $max, &$inApp, &$mailed, &$noEmail, &$skipped) {
+                    if ($toApp) {
+                        Notification::insert($users->map(fn ($u) => [
+                            'user_id'    => $u->id,
+                            'title'      => $title,
+                            'message'    => $message,
+                            'type'       => $type,
+                            'link'       => $link,
+                            'is_read'    => false,
+                            'sent_at'    => $now,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ])->all());
+                        $inApp += $users->count();
+                    }
+                    if ($toMail) {
+                        foreach ($users as $u) {
+                            if (! NotificationDelivery::canEmail($u)) {
+                                $noEmail++;
+                            } elseif ($mailed >= $max) {
+                                $skipped++; // Gmail has a daily limit, shared with other projects
+                            } elseif (NotificationDelivery::emailOnly($u, $title, $message, $type, $link)) {
+                                $mailed++;
+                            } else {
+                                $noEmail++;
+                            }
+                        }
+                    }
                 });
 
-            return response()->json(['message' => "Notification sent to {$count} member(s)."], 201);
+            return response()->json([
+                'message' => self::summary($toApp ? $inApp : null, $toMail ? $mailed : null, $noEmail, $skipped, $max),
+                'in_app' => $inApp, 'emailed' => $mailed, 'no_email' => $noEmail, 'skipped' => $skipped,
+            ], 201);
         }
 
-        $notification = Notification::create([
-            'user_id' => $validated['user_id'],
-            'title'   => $validated['title'],
-            'message' => $validated['message'],
-            'type'    => $validated['type'],
-            'link'    => $validated['link'] ?? null,
-            'is_read' => false,
-            'sent_at' => now(),
-            // 05/12: a message staff wrote to ONE member is always e-mailed too (any type)
-            'notes'   => \App\Services\NotificationDelivery::DIRECT,
-        ]);
+        $user = User::with('preference')->findOrFail($validated['user_id']);
+        $notification = null;
+        $mailed = 0;
 
-        return response()->json(['message' => 'Notification sent.', 'data' => $notification], 201);
+        if ($toApp) {
+            // e-mail (if ticked) goes out from the Notification "created" hook after the response
+            $notification = Notification::create([
+                'user_id' => $user->id,
+                'title'   => $title,
+                'message' => $message,
+                'type'    => $type,
+                'link'    => $link,
+                'is_read' => false,
+                'sent_at' => now(),
+                'notes'   => $toMail ? NotificationDelivery::DIRECT : NotificationDelivery::NO_MAIL,
+            ]);
+            $mailed = $toMail && NotificationDelivery::canEmail($user) ? 1 : 0;
+        } elseif ($toMail) {
+            $mailed = NotificationDelivery::emailOnly($user, $title, $message, $type, $link) ? 1 : 0;
+        }
+
+        return response()->json([
+            'message' => self::summary($toApp ? 1 : null, $toMail ? $mailed : null, $toMail && ! $mailed ? 1 : 0, 0, 0),
+            'data' => $notification,
+        ], 201);
+    }
+
+    /** "🔔 App: 120 · 📧 Email: 80 (40 គ្មាន Email)" */
+    private static function summary(?int $app, ?int $mail, int $noEmail, int $skipped, int $max): string
+    {
+        $parts = [];
+        if ($app !== null) {
+            $parts[] = "🔔 App: {$app}";
+        }
+        if ($mail !== null) {
+            $p = "📧 Email: {$mail}";
+            if ($noEmail) {
+                $p .= ' (' . __('account.MAIL_NONE', ['n' => $noEmail]) . ')';
+            }
+            if ($skipped) {
+                $p .= ' — ' . __('account.MAIL_LIMIT', ['n' => $skipped, 'max' => $max]);
+            }
+            $parts[] = $p;
+        }
+
+        return implode(' · ', $parts);
     }
 
     /** Abort with 403 unless the logged-in user owns the notification. */

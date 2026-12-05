@@ -61,4 +61,7 @@ return [
     'SCHOOL_CARD_ON'  => 'School card linked. It opens the door right away.',
     'SCHOOL_CARD_OFF' => 'School card unlinked. The phone QR still works.',
     'TELEGRAM_STAFF_ONLY' => 'The Telegram bot is for staff only. Your reminders are in 🔔 Notifications.',
+    'MAIL_OFF' => 'E-mail is not set up on the server (MAIL_MAILER).',
+    'MAIL_NONE' => ':n without e-mail or e-mail off',
+    'MAIL_LIMIT' => ':n not sent — limit is :max e-mails per send',
 ];
