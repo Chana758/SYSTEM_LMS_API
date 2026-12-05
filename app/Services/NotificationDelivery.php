@@ -38,7 +38,7 @@ class NotificationDelivery
             );
         }
 
-        if ($n->notes !== StaffAlert::MARK && self::mailReady() && $user->email && ! self::isTestAddress($user->email) && ($pref?->email_notifications ?? true)) {
+        if ($n->notes !== StaffAlert::MARK && self::mailWanted($n) && self::mailReady() && $user->email && ! self::isTestAddress($user->email) && ($pref?->email_notifications ?? true)) {
             try {
                 Mail::to($user->email, $user->name)->send(new LibraryNotificationMail($n, $user->name));
                 $out['email'] = true;
@@ -49,6 +49,12 @@ class NotificationDelivery
         }
 
         return $out;
+    }
+
+    /** Only the important types go out by e-mail (config mail.notify_types). */
+    public static function mailWanted(Notification $n): bool
+    {
+        return in_array($n->type, (array) config('mail.notify_types', []), true);
     }
 
     /** False while MAIL_MAILER is "log"/"array": nothing would really be sent. */
