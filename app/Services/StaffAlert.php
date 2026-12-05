@@ -24,17 +24,22 @@ class StaffAlert
             ->when($exceptUserId, fn ($q) => $q->where('id', '!=', $exceptUserId))
             ->pluck('id');
 
+        // An alert must never break what the member was doing (sign-up, payment, review…)
         foreach ($ids as $id) {
-            Notification::create([
-                'user_id' => $id,
-                'title'   => $title,
-                'message' => $message,
-                'type'    => $type,
-                'link'    => $link,
-                'is_read' => false,
-                'sent_at' => now(),
-                'notes'   => self::MARK,
-            ]);
+            try {
+                Notification::create([
+                    'user_id' => $id,
+                    'title'   => $title,
+                    'message' => $message,
+                    'type'    => $type,
+                    'link'    => $link,
+                    'is_read' => false,
+                    'sent_at' => now(),
+                    'notes'   => self::MARK,
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         if (self::groupId() !== '') {
