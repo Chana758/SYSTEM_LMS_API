@@ -24,8 +24,9 @@ class GatewayFactory
                 (string) config('payment.bakong.merchant_name'),
                 (string) config('payment.bakong.merchant_city'),
                 (int) config('payment.bakong.timeout', 15),
-                (string) config('payment.bakong.khqr_template', ''),
-                (string) config('payment.bakong.khqr_template_usd', ''),
+                // Settings → Payments first (admin can change it), then .env
+                \App\Http\Controllers\Api\PaymentAccountController::template('KHR'),
+                \App\Http\Controllers\Api\PaymentAccountController::template('USD'),
             ),
             'fake'  => new FakeGateway(),
             default => throw new InvalidArgumentException('Unknown PAYMENT_DRIVER: ' . config('payment.driver')),

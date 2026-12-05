@@ -411,6 +411,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('visit-settings', [KioskDeviceController::class, 'settings']);
         Route::put('visit-settings', [KioskDeviceController::class, 'updateSettings']);
 
+        // 05/12: where KHQR money goes (៛ / $ accounts) and the librarian waive limit
+        Route::get('payment-accounts', [\App\Http\Controllers\Api\PaymentAccountController::class, 'index']);
+        Route::put('payment-accounts', [\App\Http\Controllers\Api\PaymentAccountController::class, 'update']);
+        Route::put('payment-accounts/waive-limit', [\App\Http\Controllers\Api\PaymentAccountController::class, 'waive']);
+        Route::delete('payment-accounts/{currency}', [\App\Http\Controllers\Api\PaymentAccountController::class, 'destroy'])->where('currency', 'KHR|USD|khr|usd');
+
         Route::get('login-logs', [LoginLogController::class, 'index']);
         Route::get('login-logs/summary', [LoginLogController::class, 'summary']);
     });

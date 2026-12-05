@@ -126,10 +126,10 @@ class FineController extends Controller
         }
 
         // 05/12: a librarian may waive small fines only; bigger ones need the admin
-        if ($request->user()->role?->name !== 'admin' && (float) $fine->amount > self::LIBRARIAN_WAIVE_LIMIT) {
+        if ($request->user()->role?->name !== 'admin' && (float) $fine->amount > \App\Http\Controllers\Api\PaymentAccountController::waiveLimit()) {
             return response()->json([
                 'code'    => 'WAIVE_NEEDS_ADMIN',
-                'message' => __('payments.WAIVE_NEEDS_ADMIN', ['limit' => number_format(self::LIBRARIAN_WAIVE_LIMIT)]),
+                'message' => __('payments.WAIVE_NEEDS_ADMIN', ['limit' => number_format(\App\Http\Controllers\Api\PaymentAccountController::waiveLimit())]),
             ], 403);
         }
 

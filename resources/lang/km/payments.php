@@ -38,4 +38,11 @@ return [
     'CLOSING_DIFF_TITLE'    => 'សាច់ប្រាក់មិនត្រូវគ្នា',
     'CLOSING_DIFF_BODY'     => ':name បិទបញ្ជីថ្ងៃ :date ខុសគ្នា :khr៛ និង $:usd។',
     'WAIVE_NEEDS_ADMIN' => 'លើកលែងពិន័យលើស :limit៛ ត្រូវការ Admin។ សូមទាក់ទង Admin។',
+    'ACCOUNT_QR_INVALID'          => 'អក្សរ ឬរូប QR នេះមិនមែនជា KHQR ត្រឹមត្រូវទេ។ ចម្លង ឬស្កេន «KHQR របស់ខ្ញុំ» ពី App ធនាគារម្តងទៀត។',
+    'ACCOUNT_QR_WRONG_CURRENCY'   => 'QR នេះជាគណនី :got មិនមែន :want ទេ។ ក្នុង App ធនាគារ សូមប្តូរគណនីទៅ :want សិន។',
+    'ACCOUNT_QR_HAS_AMOUNT'       => 'QR នេះមានចំនួនទឹកប្រាក់ (Set Amount) រួចហើយ។ សូមប្រើ «KHQR របស់ខ្ញុំ» ដែលមិនទាន់ដាក់ចំនួន (0.00)។',
+    'ACCOUNT_SAVED'               => 'បានរក្សាទុក។ QR ថ្មីៗនឹងប្រើគណនីនេះភ្លាម។',
+    'ACCOUNT_REMOVED'             => 'បានលុប។ ប្រព័ន្ធត្រលប់ទៅប្រើតម្លៃក្នុង .env (បើមាន)។',
+    'ACCOUNT_CHANGED_TITLE'       => '⚠️ គណនីទទួលប្រាក់ :cur ត្រូវបានប្តូរ',
+    'ACCOUNT_CHANGED_BODY'        => ':who បានប្តូរ៖ :what។ បើមិនមែនអ្នក សូមពិនិត្យភ្លាម។',
 ];

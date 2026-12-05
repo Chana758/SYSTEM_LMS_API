@@ -22,8 +22,8 @@ class KhqrCheck extends Command
         $rows = [];
         $ok = true;
         foreach ([
-            'BAKONG_KHQR_TEMPLATE'     => (string) config('payment.bakong.khqr_template', ''),
-            'BAKONG_KHQR_TEMPLATE_USD' => (string) config('payment.bakong.khqr_template_usd', ''),
+            'KHR account (Settings or BAKONG_KHQR_TEMPLATE)'     => \App\Http\Controllers\Api\PaymentAccountController::template('KHR'),
+            'USD account (Settings or BAKONG_KHQR_TEMPLATE_USD)' => \App\Http\Controllers\Api\PaymentAccountController::template('USD'),
         ] as $name => $tpl) {
             if (trim($tpl) === '') {
                 $rows[] = [$name, '—', '—', 'not set', ''];
@@ -45,7 +45,7 @@ class KhqrCheck extends Command
             // Shared bank IDs (ACLEDA "khqr@aclb") carry the real account number in sub-tag 01
             $acc = KhqrBuilder::parse(KhqrBuilder::parse(substr(trim($tpl), 0, -8))['29'] ?? '');
             $rows[] = [$name, $cur, trim(($acc['00'] ?? '') . ' · ' . ($acc['01'] ?? ''), ' ·'), 'OK', $test];
-            if ($name === 'BAKONG_KHQR_TEMPLATE_USD' && $cur !== 'USD') {
+            if (str_starts_with($name, 'USD') && $cur !== 'USD') {
                 $this->warn('BAKONG_KHQR_TEMPLATE_USD is a ' . $cur . ' account: copy the QR of the DOLLAR account.');
                 $ok = false;
             }
