@@ -17,7 +17,7 @@ class StoreMemberRequest extends FormRequest
         return [
             'name'              => ['required', 'string', 'max:100'],
             'email'             => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password'          => ['required', 'confirmed', Password::min(8)],
+            'password'          => ['required', 'confirmed', Password::defaults()],
             'phone'             => ['nullable', 'string', 'max:20'],
             'identity_card_no'  => ['nullable', 'string', 'max:30'],
             'emergency_contact' => ['nullable', 'string', 'max:20'],

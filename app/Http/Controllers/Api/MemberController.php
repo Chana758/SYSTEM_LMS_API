@@ -156,7 +156,30 @@ class MemberController extends Controller
     /** Soft delete a member. */
     public function destroy(Member $member)
     {
-        $member->delete();
+        // Books out or money owed: settle first, otherwise the history would point at nobody
+        $out = \App\Models\BorrowTransaction::where('member_id', $member->id)->whereIn('status', ['borrowed', 'overdue'])->count();
+        $owed = \App\Models\Fine::where('status', 'unpaid')->whereHas('borrow', fn ($q) => $q->where('member_id', $member->id))->count();
+        if ($out || $owed) {
+            return response()->json([
+                'message' => __('account.DELETE_BLOCKED', ['books' => $out, 'fines' => $owed]),
+            ], 422);
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($member) {
+            $user = $member->user;
+            if ($user) {
+                // Close the login too, and free the e-mail / phone so the person can sign up again correctly
+                $user->tokens()->delete();
+                $member->forceFill(['remarks' => trim(($member->remarks ? $member->remarks . ' | ' : '') . 'deleted phone: ' . ($user->phone ?? '—'))])->save();
+                $user->forceFill([
+                    'email'          => $user->email ? 'deleted.' . $user->id . '.' . $user->email : null,
+                    'phone'          => null,
+                    'qr_login_token' => null,
+                ])->save();
+                $user->delete();
+            }
+            $member->delete();
+        });
 
         return response()->json(['message' => 'Member deleted successfully.']);
     }
@@ -166,6 +189,16 @@ class MemberController extends Controller
     {
         $member = Member::withTrashed()->findOrFail($id);
         $member->restore();
+
+        // Undo what destroy() did to the account (if the e-mail was not taken again meanwhile)
+        $user = \App\Models\User::withTrashed()->find($member->user_id);
+        if ($user) {
+            $user->restore();
+            if ($user->email && preg_match('/^deleted\.' . $user->id . '\.(.+)$/', $user->email, $m)
+                && ! \App\Models\User::where('email', $m[1])->exists()) {
+                $user->forceFill(['email' => $m[1]])->save();
+            }
+        }
 
         return response()->json([
             'message' => 'Member restored successfully.',

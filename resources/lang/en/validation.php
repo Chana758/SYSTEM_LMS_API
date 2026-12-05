@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'password' => [
+        'letters'       => 'The password must contain at least one letter.',
+        'mixed'         => 'The password must contain both upper-case (A-Z) and lower-case (a-z) letters.',
+        'numbers'       => 'The password must contain at least one number (0-9).',
+        'symbols'       => 'The password must contain at least one symbol (e.g. ! @ # $ %).',
+        'uncompromised' => 'This password has appeared in a data leak. Please choose another.',
+    ],
     'custom' => [
         // Block 1: login / activation
         'login' => ['required' => 'Please enter your email or student ID.'],

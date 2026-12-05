@@ -21,12 +21,21 @@ class RegisterRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
+    /** Trim and lower-case the e-mail before checking it (Gmail etc. ignore case). */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('email')) {
+            $this->merge(['email' => strtolower(trim((string) $this->input('email')))]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'name'              => ['required', 'string', 'max:100'],
-            'email'             => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password'          => ['required', 'confirmed', 'min:8'],
+            // Standard address (RFC, no spaces / odd characters), one account per e-mail
+            'email'             => ['required', 'string', 'email:rfc,strict', 'max:255', 'unique:users,email'],
+            'password'          => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             // One person = one account: the same phone cannot sign up twice
             'phone'             => ['required', 'string', 'max:20', 'unique:users,phone'],
             // "school" = says they belong to this institution (staff still check),

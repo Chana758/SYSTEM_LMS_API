@@ -20,7 +20,7 @@ class ResetPasswordRequest extends FormRequest
             // out of the route and forwards it here unchanged.
             'token' => ['required', 'string'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }
 

@@ -15,7 +15,9 @@ use Illuminate\Support\Facades\DB;
  */
 class RemoveImportedMembers extends Command
 {
-    protected $signature = 'members:remove-imported {--force : really delete (otherwise only a preview)}';
+    protected $signature = 'members:remove-imported
+        {--force : really delete (otherwise only a preview)}
+        {--include-busy : test data only: return their books and waive their fines first}';
 
     protected $description = 'Remove members whose source is "import" (keeps those with loans out or unpaid fines)';
 
@@ -33,7 +35,7 @@ class RemoveImportedMembers extends Command
         foreach ($members as $m) {
             $out = BorrowTransaction::where('member_id', $m->id)->whereIn('status', ['borrowed', 'overdue'])->count();
             $fines = Fine::where('status', 'unpaid')->whereHas('borrow', fn ($q) => $q->where('member_id', $m->id))->count();
-            if ($out || $fines) {
+            if (($out || $fines) && ! $this->option('include-busy')) {
                 $kept[] = [$m->membership_no, $m->user?->name, "{$out} book(s) out, {$fines} unpaid fine(s)"];
             } else {
                 $remove[] = $m;
@@ -55,6 +57,19 @@ class RemoveImportedMembers extends Command
 
         DB::transaction(function () use ($remove) {
             foreach ($remove as $m) {
+                if ($this->option('include-busy')) {
+                    // Test data: put the books back on the shelf and cancel what they owe
+                    $loans = BorrowTransaction::with('bookCopy')->where('member_id', $m->id)->whereIn('status', ['borrowed', 'overdue'])->get();
+                    foreach ($loans as $loan) {
+                        $loan->update(['status' => 'returned', 'return_date' => now()]);
+                        if ($loan->bookCopy) {
+                            $loan->bookCopy->update(['status' => 'available']);
+                            $loan->bookCopy->book()->increment('available_qty');
+                        }
+                    }
+                    Fine::where('status', 'unpaid')->whereHas('borrow', fn ($q) => $q->where('member_id', $m->id))
+                        ->update(['status' => 'waived', 'waived_at' => now(), 'notes' => 'Test member removed']);
+                }
                 $user = $m->user;
                 // Free the unique values so the clean list can use them again
                 $m->forceFill(['student_id' => null, 'membership_no' => $m->membership_no . '-DEL' . $m->id])->save();
