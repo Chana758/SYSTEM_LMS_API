@@ -28,7 +28,9 @@ class PaymentController extends Controller
         }
 
         $currency = $this->currency($request);
-        $result = $this->payments->startForFine($fine->load('borrow.member.user'), $user, $isStaff ? $user : null, $currency);
+        $request->validate(['amount' => ['nullable', 'numeric', 'min:100']]);
+        $part = $request->filled('amount') ? (float) $request->input('amount') : null;
+        $result = $this->payments->startForFine($fine->load('borrow.member.user'), $user, $isStaff ? $user : null, $currency, $part);
 
         return response()->json($this->present($result['payment'], $result['qr_image'], $result['deeplink']), 201);
     }
