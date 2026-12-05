@@ -72,9 +72,27 @@ class PaymentService
      *
      * @return array{payment: Payment, qr_image: ?string, deeplink: ?string}
      */
+    /** Currencies the KHQR can be made in (for the ៛/$ switch). */
+    public static function khqrCurrencies(): array
+    {
+        try {
+            $gw = app(self::class)->gateway();
+            $list = method_exists($gw, 'currencies') ? $gw->currencies() : ['KHR', 'USD'];
+        } catch (\Throwable) {
+            $list = ['KHR'];
+        }
+
+        return $list ?: ['KHR'];
+    }
+
     public function start($payable, User $owner, string $purpose, float $amountKhr, ?User $staff = null, string $currency = 'KHR'): array
     {
         $currency = strtoupper($currency) === 'USD' ? 'USD' : 'KHR';
+        // The bank account may take only one currency: make the QR in one it accepts
+        $accepted = self::khqrCurrencies();
+        if (! in_array($currency, $accepted, true)) {
+            $currency = $accepted[0];
+        }
 
         if ($amountKhr < 100) {
             throw ValidationException::withMessages(['amount' => __('payments.AMOUNT_TOO_SMALL')]);

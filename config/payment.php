@@ -28,6 +28,10 @@ return [
         // The text inside the bank app's "My KHQR" (static QR). When set, every payment QR is made
         // from it (same payee, plus amount and bill number), and BAKONG_ACCOUNT_ID may stay empty.
         'khqr_template' => env('BAKONG_KHQR_TEMPLATE', ''),
+        // Optional: the "My KHQR" text of a USD account, to also take dollars. Without it,
+        // QRs are made in the currency of the template (a payer with a $ account still pays:
+        // the bank app converts).
+        'khqr_template_usd' => env('BAKONG_KHQR_TEMPLATE_USD', ''),
         'timeout'       => 15,
     ],
 

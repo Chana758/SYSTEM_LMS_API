@@ -127,6 +127,14 @@ class KhqrBuilder
         return $qr . self::crc16($qr);
     }
 
+    /** "KHR" or "USD": the currency of a KHQR (tag 53: 116 = KHR, 840 = USD). */
+    public static function currencyOf(string $qr): string
+    {
+        $tags = self::parse(substr(trim($qr), 0, -8));
+
+        return ($tags['53'] ?? self::CURRENCY_KHR) === self::CURRENCY_USD ? 'USD' : 'KHR';
+    }
+
     /** Bakong account ID inside a KHQR (tag 29 or 30, sub-tag 00), e.g. "name@aclb". */
     public static function accountIdOf(string $qr): ?string
     {
