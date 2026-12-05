@@ -123,7 +123,7 @@ class PaymentService
         return $list ?: ['KHR'];
     }
 
-    public function start($payable, User $owner, string $purpose, float $amountKhr, ?User $staff = null, string $currency = 'KHR'): array
+    public function start($payable, User $owner, string $purpose, float $amountKhr, ?User $staff = null, string $currency = 'KHR', ?string $label = null): array
     {
         $currency = strtoupper($currency) === 'USD' ? 'USD' : 'KHR';
         // The bank account may take only one currency: make the QR in one it accepts
@@ -171,8 +171,15 @@ class PaymentService
         ]);
 
         try {
+            // The label shows in the payer's bank app (e.g. "Photocopy"); KHQR text is ASCII only
+            $ascii = trim(preg_replace('/[^\x20-\x7E]/', '', (string) $label) ?? '');
+            if ($ascii !== '') {
+                $payment->setAttribute('qr_label', $ascii);
+            }
             $qr = $this->gateway()->createQr($payment, $this->customer($owner));
+            unset($payment->qr_label); // not a column
         } catch (\Throwable $e) {
+            unset($payment->qr_label);
             $payment->update(['status' => Payment::FAILED, 'provider_response' => ['error' => $e->getMessage()]]);
             Log::warning('KHQR create failed', ['tran_id' => $payment->tran_id, 'error' => $e->getMessage()]);
             throw ValidationException::withMessages(['payment' => __('payments.BANK_ERROR')]);
@@ -333,7 +340,7 @@ class PaymentService
     {
         \App\Services\StaffAlert::send(
             'បានទទួលប្រាក់តាម KHQR',
-            number_format((float) ($payment->amount_khr ?? $payment->amount)) . '៛ · ' . ($payment->purpose === 'deposit' ? 'ប្រាក់កក់' : 'ពិន័យ')
+            number_format((float) ($payment->amount_khr ?? $payment->amount)) . '៛ · ' . (['deposit' => 'ប្រាក់កក់', 'counter' => 'តុគិតលុយ'][$payment->purpose] ?? 'ពិន័យ')
                 . ' · ' . ($payment->user?->name ?? '') . ' · ' . $payment->tran_id,
             '/fines/payments',
             'payment',
