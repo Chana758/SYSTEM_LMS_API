@@ -108,7 +108,8 @@ class MemberController extends Controller
                 'class_name'        => $validated['class_name'] ?? null,
                 'date_of_birth'     => $validated['date_of_birth'] ?? null,
                 'membership_type'   => $validated['membership_type'],
-                'max_borrow_limit'  => $validated['max_borrow_limit'] ?? 3,
+                // 05/12: the limit comes from the membership type (teacher 3, student 2, external 1)
+                'max_borrow_limit'  => (int) (\App\Models\MembershipType::where('code', $validated['membership_type'])->value('max_books') ?? 2),
                 'address'           => $validated['address'] ?? null,
                 'join_date'         => now(),
                 'expiry_date'       => $validated['expiry_date'] ?? null,
@@ -142,6 +143,10 @@ class MemberController extends Controller
 
             // Update Member fields
             $memberFields = array_diff_key($validated, array_flip(['name', 'email', 'phone']));
+            // The loan limit always follows the membership type
+            unset($memberFields['max_borrow_limit']);
+            $type = $memberFields['membership_type'] ?? $member->membership_type;
+            $memberFields['max_borrow_limit'] = (int) (\App\Models\MembershipType::where('code', $type)->value('max_books') ?? $member->max_borrow_limit);
             if (! empty($memberFields)) {
                 $member->update($memberFields);
             }
