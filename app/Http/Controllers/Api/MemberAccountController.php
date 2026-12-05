@@ -207,6 +207,23 @@ class MemberAccountController extends Controller
     }
 
     /**
+     * POST /member-accounts/{member}/school-card {on} - 05/12: the desk switches the school card
+     * on at once (new card, or after the school updated it). Off = the card stops at the door,
+     * the phone QR keeps working.
+     */
+    public function schoolCard(Request $request, Member $member)
+    {
+        $data = $request->validate(['on' => ['required', 'boolean']]);
+        $member->update(['has_school_card' => $data['on']]);
+        LoginLogger::record($data['on'] ? 'school_card_on' : 'school_card_off', $member->user, true, null, $member->student_id);
+
+        return response()->json([
+            'message'         => __($data['on'] ? 'account.SCHOOL_CARD_ON' : 'account.SCHOOL_CARD_OFF'),
+            'has_school_card' => (bool) $member->has_school_card,
+        ]);
+    }
+
+    /**
      * POST /member-accounts/import (B2.1): Excel/CSV with columns
      * student_id, name, class_name, date_of_birth, membership_type, phone, email.
      * dry_run=1 only checks the rows and returns errors, so staff can fix the file first.

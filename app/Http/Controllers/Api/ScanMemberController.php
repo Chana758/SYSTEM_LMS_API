@@ -27,6 +27,14 @@ class ScanMemberController extends Controller
 
         $member = null;
         $card = $this->cards->resolve($code);
+        $cardNotLinked = false;
+
+        // 05/12: a school card the door does not take yet (new card / just updated): the desk
+        // still sees the student and can switch the card on with one click.
+        if (in_array($card['error'] ?? null, ['SCHOOL_CARD_NOT_ISSUED', 'SCHOOL_CARD_OFF'], true) && isset($card['user'])) {
+            $cardNotLinked = ($card['error'] === 'SCHOOL_CARD_NOT_ISSUED');
+            unset($card['error']);
+        }
 
         if (isset($card['user'])) {
             if (isset($card['error'])) {
@@ -77,6 +85,7 @@ class ScanMemberController extends Controller
                 'source'          => $member->source,
                 'external'        => $member->membership_type === 'external',
                 'has_school_card' => (bool) $member->has_school_card,
+                'card_not_linked' => $cardNotLinked,
                 'needs_check'     => app(\App\Services\AccountStatusService::class)->needsBorrowCheck($member),
                 'deposit_status'  => $member->deposit_status,
                 'deposit_amount'  => (float) $member->deposit_amount,
