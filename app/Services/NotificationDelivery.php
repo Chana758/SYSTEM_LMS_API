@@ -38,7 +38,7 @@ class NotificationDelivery
             );
         }
 
-        if ($n->notes !== StaffAlert::MARK && self::mailReady() && $user->email && ! str_ends_with($user->email, '.local') && ($pref?->email_notifications ?? true)) {
+        if ($n->notes !== StaffAlert::MARK && self::mailReady() && $user->email && ! self::isTestAddress($user->email) && ($pref?->email_notifications ?? true)) {
             try {
                 Mail::to($user->email, $user->name)->send(new LibraryNotificationMail($n, $user->name));
                 $out['email'] = true;
@@ -73,5 +73,14 @@ class NotificationDelivery
         };
 
         return $icon . ' <b>' . e((string) $n->title) . "</b>\n" . e((string) $n->message);
+    }
+
+    /** Test / reserved addresses never receive mail (.local, .test, example.com/org/net). */
+    public static function isTestAddress(string $email): bool
+    {
+        $domain = strtolower(substr(strrchr($email, '@') ?: '', 1));
+
+        return $domain === '' || str_ends_with($domain, '.local') || str_ends_with($domain, '.test')
+            || in_array($domain, ['example.com', 'example.org', 'example.net'], true);
     }
 }

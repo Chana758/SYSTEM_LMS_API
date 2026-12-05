@@ -32,6 +32,9 @@ class EmailVerificationService
         ])->save();
 
         $sent = false;
+        if (NotificationDelivery::isTestAddress((string) $user->email)) {
+            return ['sent' => false, 'debug_code' => config('app.debug') ? $code : null, 'minutes' => self::MINUTES];
+        }
         try {
             Mail::to($user->email, $user->name)->send(new EmailCodeMail($code, $user->name));
             $sent = true;

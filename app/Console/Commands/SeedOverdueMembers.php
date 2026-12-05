@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 /**
  * 05/12: two test members with an overdue book each, to try fines + KHQR/cash payment at the desk.
  * Safe to run again: existing test members are reused and get a fresh overdue loan if they have none.
- * Their e-mails end in .local, so no real mail is ever sent to them.
+ * The student e-mail uses the school test domain; the external one is on example.com (never delivered).
  */
 class SeedOverdueMembers extends Command
 {
@@ -26,9 +26,9 @@ class SeedOverdueMembers extends Command
     protected $description = 'Create 2 test members (student + external) with an overdue book each';
 
     private const PEOPLE = [
-        ['email' => 'overdue.student@test.local', 'name' => 'សុខ ពិសាល (តេស្ត)', 'name_en' => 'Sok Pisal (TEST)', 'type' => 'student',
-            'student_id' => 'TEST-OD-0001', 'class' => 'CS-Y3', 'days_late' => 12],
-        ['email' => 'overdue.external@test.local', 'name' => 'ចាន់ សុភី (តេស្ត)', 'name_en' => 'Chan Sophy (TEST)', 'type' => 'external',
+        ['email' => 'sok.pisal.0001@student.school.edu.kh', 'name' => 'សុខ ពិសាល', 'name_en' => 'Sok Pisal', 'type' => 'student',
+            'student_id' => 'ST-2023-0001', 'class' => 'CS-Y3', 'days_late' => 12],
+        ['email' => 'chan.sophy.test@example.com', 'name' => 'ចាន់ សុភី', 'name_en' => 'Chan Sophy', 'type' => 'external',
             'student_id' => null, 'class' => null, 'days_late' => 25],
     ];
 

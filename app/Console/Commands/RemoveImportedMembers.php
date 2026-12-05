@@ -17,13 +17,17 @@ class RemoveImportedMembers extends Command
 {
     protected $signature = 'members:remove-imported
         {--force : really delete (otherwise only a preview)}
-        {--include-busy : test data only: return their books and waive their fines first}';
+        {--include-busy : test data only: return their books and waive their fines first}
+        {--all : every member (any source), not only imported ones — staff accounts are never touched}';
 
     protected $description = 'Remove members whose source is "import" (keeps those with loans out or unpaid fines)';
 
     public function handle(): int
     {
-        $members = Member::with('user')->where('source', 'import')->get();
+        $members = Member::with('user')
+            ->when(! $this->option('all'), fn ($q) => $q->where('source', 'import'))
+            ->whereHas('user.role', fn ($q) => $q->where('name', 'member'))
+            ->get();
         if ($members->isEmpty()) {
             $this->info('No imported members.');
 
@@ -76,7 +80,7 @@ class RemoveImportedMembers extends Command
                 $m->delete();
                 if ($user) {
                     $user->tokens()->delete();
-                    $user->forceFill(['email' => null, 'qr_login_token' => null])->save();
+                    $user->forceFill(['email' => null, 'phone' => null, 'qr_login_token' => null])->save();
                     $user->delete();
                 }
             }
