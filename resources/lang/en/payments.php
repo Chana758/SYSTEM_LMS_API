@@ -37,4 +37,5 @@ return [
     'CLOSING_SAVED'         => 'Cash close saved.',
     'CLOSING_DIFF_TITLE'    => 'Cash difference',
     'CLOSING_DIFF_BODY'     => ':name closed :date with a difference of :khr KHR and $:usd.',
+    'WAIVE_NEEDS_ADMIN' => 'Waiving more than :limit៛ needs the admin.',
 ];

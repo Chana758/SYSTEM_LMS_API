@@ -85,8 +85,9 @@ class AccountStatusService
 
         return [
             'email_verified'     => (bool) $user->email_verified_at,
-            // Must confirm the e-mail before the door opens (signed up themselves, not yet checked)
-            'needs_email_code'   => $member->source === 'register' && ! $user->email_verified_at && ! $member->borrow_verified_at,
+            // Only a school e-mail is worth confirming: it lets the member borrow without the desk visit
+            'needs_email_code'   => $member->source === 'register' && ! $user->email_verified_at && ! $member->borrow_verified_at
+                && \App\Support\AuthSettings::schoolTypeForEmail((string) $user->email) !== null,
             'borrow_verified'    => ! $this->needsBorrowCheck($member),
             'external'           => $member->membership_type === 'external',
             'self_checkout'      => (bool) ($type?->self_checkout),

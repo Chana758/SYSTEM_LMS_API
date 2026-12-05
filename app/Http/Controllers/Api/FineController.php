@@ -16,6 +16,9 @@ use Illuminate\Http\Request;
  */
 class FineController extends Controller
 {
+    /** Biggest fine (Riel) a librarian may waive alone; above it only the admin can. */
+    public const LIBRARIAN_WAIVE_LIMIT = 5000;
+
     /** List all fines with status, reason and member-name filters (staff). */
     public function index(Request $request)
     {
@@ -120,6 +123,14 @@ class FineController extends Controller
 
         if ($fine->status !== 'unpaid') {
             return response()->json(['message' => __('payments.FINE_NOT_UNPAID')], 422);
+        }
+
+        // 05/12: a librarian may waive small fines only; bigger ones need the admin
+        if ($request->user()->role?->name !== 'admin' && (float) $fine->amount > self::LIBRARIAN_WAIVE_LIMIT) {
+            return response()->json([
+                'code'    => 'WAIVE_NEEDS_ADMIN',
+                'message' => __('payments.WAIVE_NEEDS_ADMIN', ['limit' => number_format(self::LIBRARIAN_WAIVE_LIMIT)]),
+            ], 403);
         }
 
         $fine->update([

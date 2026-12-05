@@ -252,13 +252,6 @@ class VisitService
             return ['code' => 'ACCOUNT_PENDING', 'message' => __('visits.ACCOUNT_PENDING')];
         }
 
-        // Signed up online: the e-mail code must be confirmed before the door opens
-        // (or staff already checked the person at the desk).
-        if ($role === 'member' && $user->member && $user->member->source === 'register'
-            && ! $user->email_verified_at && ! $user->member->borrow_verified_at) {
-            return ['code' => 'EMAIL_NOT_VERIFIED', 'message' => __('visits.EMAIL_NOT_VERIFIED')];
-        }
-
         if ($role === 'member' && $user->member && $this->accountStatus->isExpired($user->member)) {
             return ['code' => 'MEMBERSHIP_EXPIRED', 'message' => __('visits.MEMBERSHIP_EXPIRED')];
         }
