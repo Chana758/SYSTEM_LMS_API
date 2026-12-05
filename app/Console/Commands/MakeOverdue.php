@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * 05/12 (testing): make a member's loan overdue by N days, so fines and payments can be tried.
  * Uses the member's current loan; if there is none, lends one available copy first.
- *   php artisan demo:make-overdue MEM-2026-123456 --days=10
+ *   php artisan demo:make-overdue MEM-2026-123456 --days=10   (or a student ID, e-mail or phone)
  */
 class MakeOverdue extends Command
 {
-    protected $signature = 'demo:make-overdue {member : membership number or student ID} {--days=10 : days late}';
+    protected $signature = 'demo:make-overdue {member : membership number, student ID, e-mail or phone} {--days=10 : days late}';
 
     protected $description = 'Testing: make one member\'s loan overdue by N days (lends a book first if needed)';
 
@@ -26,11 +26,12 @@ class MakeOverdue extends Command
         $days = max(1, (int) $this->option('days'));
 
         $member = Member::with('user')
-            ->whereRaw('UPPER(membership_no) = ?', [$key])
-            ->orWhereRaw('UPPER(student_id) = ?', [$key])
+            ->where(fn ($q) => $q->whereRaw('UPPER(membership_no) = ?', [$key])
+                ->orWhereRaw('UPPER(student_id) = ?', [$key])
+                ->orWhereHas('user', fn ($u) => $u->whereRaw('UPPER(email) = ?', [$key])->orWhere('phone', trim($this->argument('member')))))
             ->first();
         if (! $member) {
-            $this->error("No member with membership number / student ID {$key}");
+            $this->error("No member with membership number / student ID / e-mail / phone {$key}");
 
             return self::FAILURE;
         }
