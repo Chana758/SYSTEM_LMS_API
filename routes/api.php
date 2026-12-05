@@ -81,6 +81,13 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+// B6.5 public catalogue (no login): search books + see what is on the shelf
+Route::middleware('throttle:60,1')->prefix('public')->group(function () {
+    Route::get('books', [\App\Http\Controllers\Api\PublicCatalogController::class, 'index']);
+    Route::get('books/{id}', [\App\Http\Controllers\Api\PublicCatalogController::class, 'show'])->whereNumber('id');
+    Route::get('categories', [\App\Http\Controllers\Api\PublicCatalogController::class, 'categories']);
+});
+
 // 2. CATALOG & REVIEWS
 Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('books')->group(function () {
