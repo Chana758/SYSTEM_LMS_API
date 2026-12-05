@@ -91,7 +91,11 @@ class AuthController extends Controller
         // 05/12 rules: signing up lets people in (after the e-mail code); borrowing needs one
         // check at the desk (ID card or letter, and the deposit for externals). No deposit or
         // ID photo is asked for here any more.
-        $emailCode = app(\App\Services\EmailVerificationService::class)->send($user);
+        // Simple rule (05/12): sign up = come in at once with the QR in "My card".
+        // Only a school e-mail gets a code (confirming it = borrow without the desk visit).
+        $emailCode = AuthSettings::schoolTypeForEmail($user->email) !== null
+            ? app(\App\Services\EmailVerificationService::class)->send($user)
+            : null;
 
         \App\Services\StaffAlert::send(
             $status === 'pending' ? 'សមាជិកថ្មីរង់ចាំអនុម័ត' : 'សមាជិកថ្មីចុះឈ្មោះ',
@@ -100,7 +104,8 @@ class AuthController extends Controller
             'staff',
         );
 
-        $message = $status === 'pending' ? __('account.REGISTERED_PENDING') : __('account.REGISTERED_CHECK_EMAIL');
+        $message = $status === 'pending' ? __('account.REGISTERED_PENDING')
+            : ($emailCode ? __('account.REGISTERED_CHECK_EMAIL') : __('account.REGISTERED_COME_IN'));
 
         return $this->tokenResponse($user, $message, 'auth_token', 201, ['email_code' => $emailCode]);
     }

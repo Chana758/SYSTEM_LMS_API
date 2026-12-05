@@ -37,4 +37,5 @@ return [
     'CLOSING_SAVED'         => 'បានរក្សាទុកការបិទបញ្ជីសាច់ប្រាក់។',
     'CLOSING_DIFF_TITLE'    => 'សាច់ប្រាក់មិនត្រូវគ្នា',
     'CLOSING_DIFF_BODY'     => ':name បិទបញ្ជីថ្ងៃ :date ខុសគ្នា :khr៛ និង $:usd។',
+    'WAIVE_NEEDS_ADMIN' => 'លើកលែងពិន័យលើស :limit៛ ត្រូវការ Admin។ សូមទាក់ទង Admin។',
 ];

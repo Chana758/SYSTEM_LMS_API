@@ -24,6 +24,15 @@ use Illuminate\Support\Facades\Route;
 Route::get('branding', [SettingController::class, 'branding']);
 
 // 1. AUTH
+// 05/12: staff invite links (public part: open the link, set e-mail + password)
+Route::get('staff-invites/{token}/check', [\App\Http\Controllers\Api\StaffInviteController::class, 'check'])->middleware('throttle:20,1');
+Route::post('staff-invites/{token}/accept', [\App\Http\Controllers\Api\StaffInviteController::class, 'accept'])->middleware('throttle:5,1');
+Route::middleware(['auth:sanctum', 'role:admin'])->prefix('staff-invites')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Api\StaffInviteController::class, 'index']);
+    Route::post('/', [\App\Http\Controllers\Api\StaffInviteController::class, 'store']);
+    Route::delete('{invite}', [\App\Http\Controllers\Api\StaffInviteController::class, 'destroy']);
+});
+
 Route::prefix('auth')->group(function () {
     // Throttled per IP to stop password guessing (brute force): N attempts per minute.
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:5,1');
@@ -87,8 +96,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/', [BookController::class, 'store']);
             Route::put('{book}', [BookController::class, 'update']);
             Route::post('{book}/add-copies', [BookController::class, 'addCopies']);
-            Route::delete('{book}', [BookController::class, 'destroy']);
         });
+        // 05/12: deleting cannot be undone → admin only
+        Route::middleware('role:admin')->delete('{book}', [BookController::class, 'destroy']);
     });
 
     Route::prefix('categories')->group(function () {
@@ -171,8 +181,9 @@ Route::middleware(['auth:sanctum', 'role:admin,librarian'])->prefix('members')->
     Route::post('/', [MemberController::class, 'store']);
     Route::get('{member}', [MemberController::class, 'show']);
     Route::put('{member}', [MemberController::class, 'update']);
-    Route::delete('{member}', [MemberController::class, 'destroy']);
-    Route::post('{id}/restore', [MemberController::class, 'restore']);
+    // 05/12: delete / restore a member → admin only
+    Route::middleware('role:admin')->delete('{member}', [MemberController::class, 'destroy']);
+    Route::middleware('role:admin')->post('{id}/restore', [MemberController::class, 'restore']);
 });
 
 // 5.1. MEMBER ACCOUNTS (block 1: approval, import)
@@ -247,7 +258,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', [DepositController::class, 'show']);
         Route::post('require', [DepositController::class, 'require']);
         Route::post('cash', [DepositController::class, 'cash']);
-        Route::post('refund', [DepositController::class, 'refund']);
+        // 05/12: money going out → admin only
+        Route::post('refund', [DepositController::class, 'refund'])->middleware('role:admin');
     });
 });
 
