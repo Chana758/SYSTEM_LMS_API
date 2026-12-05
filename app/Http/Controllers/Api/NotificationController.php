@@ -133,6 +133,8 @@ class NotificationController extends Controller
             'link'    => $validated['link'] ?? null,
             'is_read' => false,
             'sent_at' => now(),
+            // 05/12: a message staff wrote to ONE member is always e-mailed too (any type)
+            'notes'   => \App\Services\NotificationDelivery::DIRECT,
         ]);
 
         return response()->json(['message' => 'Notification sent.', 'data' => $notification], 201);
