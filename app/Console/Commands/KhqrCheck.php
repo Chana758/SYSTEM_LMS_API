@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\Payments\KhqrBuilder;
+use App\Services\Payments\PaymentService;
+use Illuminate\Console\Command;
+
+/**
+ * 05/12: check the bank "My KHQR" texts in .env before taking real money:
+ * which account and currency each one is, whether it is copied correctly (CRC),
+ * and which ៛ / $ choices the pay screen will show. Prints no secrets.
+ */
+class KhqrCheck extends Command
+{
+    protected $signature = 'payments:khqr-check';
+
+    protected $description = 'Check BAKONG_KHQR_TEMPLATE (៛) and BAKONG_KHQR_TEMPLATE_USD ($) and show what the pay screen offers';
+
+    public function handle(): int
+    {
+        $rows = [];
+        $ok = true;
+        foreach ([
+            'BAKONG_KHQR_TEMPLATE'     => (string) config('payment.bakong.khqr_template', ''),
+            'BAKONG_KHQR_TEMPLATE_USD' => (string) config('payment.bakong.khqr_template_usd', ''),
+        ] as $name => $tpl) {
+            if (trim($tpl) === '') {
+                $rows[] = [$name, '—', '—', 'not set', ''];
+                continue;
+            }
+            if (! KhqrBuilder::verifyCrc(trim($tpl))) {
+                $rows[] = [$name, '?', '?', 'BAD (copy the QR text again)', ''];
+                $ok = false;
+                continue;
+            }
+            $cur = KhqrBuilder::currencyOf($tpl);
+            try {
+                $sample = KhqrBuilder::fromTemplate($tpl, $cur === 'USD' ? 0.10 : 100, 'TEST', 'Library', 'Check');
+                $test = KhqrBuilder::verifyCrc($sample) ? 'sample QR OK' : 'sample QR BAD';
+            } catch (\Throwable $e) {
+                $test = $e->getMessage();
+                $ok = false;
+            }
+            $rows[] = [$name, $cur, (string) KhqrBuilder::accountIdOf($tpl), 'OK', $test];
+            if ($name === 'BAKONG_KHQR_TEMPLATE_USD' && $cur !== 'USD') {
+                $this->warn('BAKONG_KHQR_TEMPLATE_USD is a ' . $cur . ' account: copy the QR of the DOLLAR account.');
+                $ok = false;
+            }
+        }
+
+        $this->table(['.env key', 'Currency', 'Bakong account', 'Text', 'Test'], $rows);
+        $this->info('Pay screen offers: ' . implode(' and ', PaymentService::khqrCurrencies()));
+        $this->line('Driver: ' . config('payment.driver') . ' (fake = no real money)');
+
+        return $ok ? self::SUCCESS : self::FAILURE;
+    }
+}

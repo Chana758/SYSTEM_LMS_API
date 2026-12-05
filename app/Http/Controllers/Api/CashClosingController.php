@@ -26,7 +26,28 @@ class CashClosingController extends Controller
             'staff'   => $staff->only('id', 'name'),
             'date'    => $date->toDateString(),
             'closing' => CashClosing::where('user_id', $staff->id)->whereDate('date', $date)->first(),
+            'khqr'    => $this->khqrDay($date),
         ]);
+    }
+
+    /**
+     * KHQR money of the day, per currency = per bank account (៛ account, $ account).
+     * It never goes through the drawer: compare it with the bank app, not with the cash count.
+     */
+    private function khqrDay(Carbon $date): array
+    {
+        $out = [];
+        foreach (['KHR', 'USD'] as $cur) {
+            $q = Payment::where('method', 'khqr')->where('status', Payment::PAID)
+                ->where('currency', $cur)->whereDate('paid_at', $date);
+            $out[strtolower($cur)] = [
+                'count'      => (clone $q)->count(),
+                'total'      => round((float) (clone $q)->sum('amount'), $cur === 'USD' ? 2 : 0),
+                'total_khr'  => round((float) (clone $q)->sum('amount_khr')),
+            ];
+        }
+
+        return $out;
     }
 
     /** POST /cash-closing - save the count for me, for today or an earlier day. */
