@@ -18,6 +18,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // 05/12: one password standard everywhere: 8+ characters with upper and lower case
+        // letters, a number and a symbol (sign-up, activation, reset, change, staff accounts)
+        \Illuminate\Validation\Rules\Password::defaults(fn () => \Illuminate\Validation\Rules\Password::min(8)
+            ->max(64)->letters()->mixedCase()->numbers()->symbols());
+
         // A member rated a book: tell the staff group
         \App\Models\BookReview::saved(function (\App\Models\BookReview $r) {
             if (! $r->wasRecentlyCreated && ! $r->wasChanged(['rating', 'comment'])) {

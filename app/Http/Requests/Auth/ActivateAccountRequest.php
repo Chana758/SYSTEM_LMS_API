@@ -18,7 +18,7 @@ class ActivateAccountRequest extends FormRequest
         return [
             'student_id'    => ['required', 'string', 'max:30'],
             'date_of_birth' => ['required', 'date', 'before:today'],
-            'password'      => ['required', 'confirmed', Password::min(8)],
+            'password'      => ['required', 'confirmed', Password::defaults()],
             'pin'           => ['required', 'digits:4', 'confirmed'],
         ];
     }
