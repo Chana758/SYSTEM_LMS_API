@@ -51,10 +51,13 @@ class NotificationDelivery
         return $out;
     }
 
-    /** Only the important types go out by e-mail (config mail.notify_types). */
+    /** notes value on a message staff typed to one member (Notifications → Send). */
+    public const DIRECT = 'direct_message';
+
+    /** Only the important types go out by e-mail (config mail.notify_types), plus staff's direct messages. */
     public static function mailWanted(Notification $n): bool
     {
-        return in_array($n->type, (array) config('mail.notify_types', []), true);
+        return $n->notes === self::DIRECT || in_array($n->type, (array) config('mail.notify_types', []), true);
     }
 
     /** False while MAIL_MAILER is "log"/"array": nothing would really be sent. */
