@@ -42,7 +42,9 @@ class KhqrCheck extends Command
                 $test = $e->getMessage();
                 $ok = false;
             }
-            $rows[] = [$name, $cur, (string) KhqrBuilder::accountIdOf($tpl), 'OK', $test];
+            // Shared bank IDs (ACLEDA "khqr@aclb") carry the real account number in sub-tag 01
+            $acc = KhqrBuilder::parse(KhqrBuilder::parse(substr(trim($tpl), 0, -8))['29'] ?? '');
+            $rows[] = [$name, $cur, trim(($acc['00'] ?? '') . ' · ' . ($acc['01'] ?? ''), ' ·'), 'OK', $test];
             if ($name === 'BAKONG_KHQR_TEMPLATE_USD' && $cur !== 'USD') {
                 $this->warn('BAKONG_KHQR_TEMPLATE_USD is a ' . $cur . ' account: copy the QR of the DOLLAR account.');
                 $ok = false;
