@@ -51,4 +51,19 @@ class BorrowTransaction extends Model
     {
         return $this->hasMany(Fine::class, 'borrow_id');
     }
+
+    /**
+     * 05/12: a book still out is "borrowed" OR "overdue" (some jobs mark late loans "overdue").
+     * Every count of loans still out must use this, not status = 'borrowed' alone.
+     */
+    public function scopeOut($query)
+    {
+        return $query->whereIn('status', ['borrowed', 'overdue']);
+    }
+
+    /** Still out and past the due date. */
+    public function scopeLate($query)
+    {
+        return $query->whereIn('status', ['borrowed', 'overdue'])->whereDate('due_date', '<', now()->toDateString());
+    }
 }

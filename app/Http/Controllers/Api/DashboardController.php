@@ -21,10 +21,8 @@ class DashboardController extends Controller
             'available_books'    => Book::sum('available_qty'),
             'total_members'      => Member::where('status', 'active')->count(),
             'borrowed_today'     => BorrowTransaction::whereDate('borrow_date', now()->toDateString())->count(),
-            'currently_borrowed' => BorrowTransaction::where('status', 'borrowed')->count(),
-            'overdue_count'      => BorrowTransaction::where('status', 'borrowed')
-                ->where('due_date', '<', now()->toDateString())
-                ->count(),
+            'currently_borrowed' => BorrowTransaction::out()->count(),
+            'overdue_count'      => BorrowTransaction::late()->count(),
             'unpaid_fines_total' => (float) Fine::where('status', 'unpaid')->sum('amount'),
             'low_stock_books'    => Book::select('id', 'title', 'available_qty', 'total_qty')
                 ->whereColumn('available_qty', '<=', DB::raw('total_qty * 0.2'))
@@ -162,6 +160,16 @@ class DashboardController extends Controller
             ->selectRaw("to_char(paid_at, 'YYYY-MM') as ym, SUM(amount) as total")
             ->groupBy('ym')
             ->pluck('total', 'ym');
+
+        // 05/12: money taken at the cashier page counts as income too (deposits do not: they go back)
+        $counter = \App\Models\Payment::where('purpose', 'counter')->where('status', 'paid')
+            ->where('paid_at', '>=', now()->subMonths(6)->startOfMonth())
+            ->selectRaw("to_char(paid_at, 'YYYY-MM') as ym, SUM(amount_khr) as total")
+            ->groupBy('ym')
+            ->pluck('total', 'ym');
+        foreach ($counter as $ym => $total) {
+            $paid[$ym] = (float) ($paid[$ym] ?? 0) + (float) $total;
+        }
 
         $result = $months->map(function ($date) use ($paid) {
             $key = $date->format('Y-m');

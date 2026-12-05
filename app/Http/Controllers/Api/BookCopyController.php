@@ -124,7 +124,7 @@ class BookCopyController extends Controller
         return DB::transaction(function () use ($copy) {
             $copy = BookCopy::whereKey($copy->id)->lockForUpdate()->firstOrFail();
 
-            $hasActiveBorrow = $copy->transactions()->where('status', 'borrowed')->exists();
+            $hasActiveBorrow = $copy->transactions()->whereIn('status', ['borrowed', 'overdue'])->exists();
 
             if ($copy->status === 'borrowed' || $hasActiveBorrow) {
                 return response()->json([

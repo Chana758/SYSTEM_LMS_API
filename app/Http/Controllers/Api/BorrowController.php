@@ -30,7 +30,9 @@ class BorrowController extends Controller
 
         if ($request->status === 'overdue') {
             // still out and past the due date (the old Overdue page is now this filter)
-            $query->where('status', 'borrowed')->whereDate('due_date', '<', now()->toDateString());
+            $query->late();
+        } elseif ($request->status === 'borrowed') {
+            $query->out(); // still out, late or not
         } elseif ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -77,7 +79,7 @@ class BorrowController extends Controller
 
             $alreadyBorrowed = BorrowTransaction::where('member_id', $member->id)
                 ->whereHas('bookCopy', fn ($q) => $q->where('book_id', $request->book_id))
-                ->where('status', 'borrowed')
+                ->out()
                 ->exists();
 
             if ($alreadyBorrowed) {

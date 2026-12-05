@@ -66,6 +66,7 @@ class StaffAlert
             'payment' => '💳',
             'review' => '⭐',
             'staff' => '🆕',
+            'overdue' => '',
             default => '🔔',
         };
     }

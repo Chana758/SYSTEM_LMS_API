@@ -47,8 +47,8 @@ class ReportController extends Controller
             $summary = [
                 'total'    => (clone $range)->count(),
                 'returned' => (clone $range)->where('status', 'returned')->count(),
-                'active'   => (clone $range)->where('status', 'borrowed')->count(),
-                'overdue'  => (clone $range)->where('status', 'borrowed')->where('due_date', '<', now())->count(),
+                'active'   => (clone $range)->out()->count(),
+                'overdue'  => (clone $range)->late()->count(),
             ];
 
             $trend = $this->series(
@@ -133,7 +133,7 @@ class ReportController extends Controller
             $query = Member::with(['user:id,name,email,role_id', 'user.role:id,name'])
                 ->withCount([
                     'borrows as total_borrows'  => fn ($q) => $q->whereBetween('borrow_date', [$from, $to]),
-                    'borrows as active_borrows' => fn ($q) => $q->where('status', 'borrowed'),
+                    'borrows as active_borrows' => fn ($q) => $q->whereIn('status', ['borrowed', 'overdue']),
                 ])
                 ->withSum(['fines as total_fines' => fn ($q) => $q->whereBetween('fines.created_at', [$from, $to])], 'amount')
                 ->when($request->search, fn ($q) => $q->whereHas('user', function ($qq) use ($request) {
@@ -419,7 +419,10 @@ class ReportController extends Controller
             return $query;
         }
         if ($status === 'overdue') {
-            return $query->where('status', 'borrowed')->where('due_date', '<', now());
+            return $query->late();
+        }
+        if ($status === 'borrowed') {
+            return $query->out();
         }
         return $query->where('status', $status);
     }
