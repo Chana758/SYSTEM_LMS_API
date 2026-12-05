@@ -14,7 +14,7 @@ class LibraryNotificationMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: (string) $this->notification->title);
+        return new Envelope(subject: '[' . config('app.name', 'Smart Nexus') . '] ' . $this->notification->title);
     }
 
     public function content(): Content
