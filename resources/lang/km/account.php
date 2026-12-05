@@ -58,4 +58,6 @@ return [
     'IMPORT_UPDATE_ADMIN' => 'ការធ្វើបច្ចុប្បន្នភាពសិស្សដែលមានស្រាប់ (ឆ្នាំសិក្សាថ្មី) សម្រាប់ Admin ប៉ុណ្ណោះ។ Librarian អាច Import សមាជិកថ្មីបាន។',
     'IMPORT_ALERT_TITLE'  => '📥 Import សមាជិក',
     'IMPORT_ALERT_BODY'   => ':who បាន Import «:file»៖ បន្ថែមថ្មី :created · ធ្វើបច្ចុប្បន្នភាព :updated។',
+    'SCHOOL_CARD_ON'  => 'បានភ្ជាប់កាតសាលា។ ស្កេនចូលទ្វារបានភ្លាម។',
+    'SCHOOL_CARD_OFF' => 'បានផ្តាច់កាតសាលា។ QR ក្នុងទូរស័ព្ទនៅប្រើបាន។',
 ];

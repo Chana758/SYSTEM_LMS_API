@@ -191,6 +191,7 @@ Route::middleware(['auth:sanctum', 'role:admin,librarian'])->prefix('member-acco
     Route::get('pending', [MemberAccountController::class, 'pending']);
     Route::post('import', [MemberAccountController::class, 'import'])->middleware('throttle:10,1');
     Route::post('{member}/approve', [MemberAccountController::class, 'approve']);
+    Route::post('{member}/school-card', [MemberAccountController::class, 'schoolCard']);
     Route::post('{member}/reject', [MemberAccountController::class, 'reject']);
     Route::get('{member}/id-document', [MemberAccountController::class, 'idDocument']);
 });
