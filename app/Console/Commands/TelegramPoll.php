@@ -32,8 +32,22 @@ class TelegramPoll extends Command
         $this->info('Bot @' . ($me['result']['username'] ?? '?') . ' is listening… (Ctrl+C to stop)');
 
         $offset = (int) Cache::get('telegram:offset', 0);
+        $backoff = 0;
         do {
-            foreach ($client->updates($offset, $this->option('once') ? 1 : 25) as $update) {
+            $started = microtime(true);
+            $updates = $client->updates($offset, $this->option('once') ? 1 : 25);
+
+            // A long poll waits ~25 s when idle. Coming back empty at once = no internet / DNS
+            // or Telegram error: wait 5 → 10 → … 60 s instead of hammering the log every millisecond.
+            if (! $updates && ! $this->option('once') && microtime(true) - $started < 2) {
+                $backoff = min(60, max(5, $backoff * 2));
+                $this->warn(now()->format('H:i:s') . "  Telegram not reachable, retrying in {$backoff}s…");
+                sleep($backoff);
+                continue;
+            }
+            $backoff = 0;
+
+            foreach ($updates as $update) {
                 $offset = (int) $update['update_id'] + 1;
                 Cache::forever('telegram:offset', $offset);
                 $text = $update['message']['text'] ?? '';
