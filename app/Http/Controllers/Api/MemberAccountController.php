@@ -56,6 +56,8 @@ class MemberAccountController extends Controller
         $data = $request->validate([
             // The desk must say it really looked at the document
             'id_checked'      => ['accepted'],
+            // The number on the ID card / letter that was shown (proof for later)
+            'identity_card_no' => ['nullable', 'string', 'max:30'],
             'membership_type' => ['required', 'string', Rule::exists('membership_types', 'code')->where('is_active', true)],
             'student_id'      => ['nullable', 'string', 'max:30', Rule::unique('members', 'student_id')->ignore($member->id)],
             'expiry_date'     => ['nullable', 'date', 'after:today'],
@@ -78,6 +80,7 @@ class MemberAccountController extends Controller
                 'max_borrow_limit' => $type->max_books,
                 'student_id'       => $data['student_id'] ?? null,
                 'expiry_date'      => $data['expiry_date'] ?? null,
+                'identity_card_no' => $data['identity_card_no'] ?? null,
                 'status'           => 'active',
             ], fn ($v) => ! is_null($v)));
 

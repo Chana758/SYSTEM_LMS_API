@@ -47,4 +47,5 @@ return [
     'INVITE_CANCELLED' => 'Invite link cancelled.',
     'INVITE_INVALID' => 'The invite link is not valid or has expired. Ask the admin for a new one.',
     'INVITE_ACCEPTED' => 'Welcome! Your staff account is ready.',
+    'ACCOUNT_EXISTS_ACTIVATE' => 'You already have an account (added by the school). Do not sign up again — use "Activate my account" above with your student ID and date of birth.',
 ];

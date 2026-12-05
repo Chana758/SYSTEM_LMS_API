@@ -27,6 +27,33 @@ class RegisterRequest extends FormRequest
         if ($this->has('email')) {
             $this->merge(['email' => strtolower(trim((string) $this->input('email')))]);
         }
+        // Same number, one way of writing it (+855 97… = 097…)
+        if ($this->has('phone')) {
+            $this->merge(['phone' => \App\Support\Phone::normalize($this->input('phone'))]);
+        }
+    }
+
+    /**
+     * K4 (05/12): one person = one account. If the e-mail / phone belongs to a student the school
+     * already imported, say "activate your account" instead of a confusing "already taken".
+     */
+    private function notTaken(string $field): \Closure
+    {
+        return function (string $attribute, $value, \Closure $fail) use ($field) {
+            $user = \App\Models\User::withTrashed()->with('member')
+                ->when($field === 'email', fn ($q) => $q->whereRaw('LOWER(email) = ?', [strtolower((string) $value)]))
+                ->when($field === 'phone', fn ($q) => $q->where('phone', $value))
+                ->first();
+            if (! $user) {
+                return;
+            }
+            if (! $user->trashed() && $user->status === 'inactive' && $user->member?->source === 'import') {
+                $fail(__('account.ACCOUNT_EXISTS_ACTIVATE'));
+
+                return;
+            }
+            $fail($field === 'email' ? __('validation.custom.email.unique') : __('account.PHONE_TAKEN'));
+        };
     }
 
     public function rules(): array
@@ -34,10 +61,10 @@ class RegisterRequest extends FormRequest
         return [
             'name'              => ['required', 'string', 'max:100'],
             // Standard address (RFC, no spaces / odd characters), one account per e-mail
-            'email'             => ['required', 'string', 'email:rfc,strict', 'max:255', 'unique:users,email'],
+            'email'             => ['required', 'string', 'email:rfc,strict', 'max:255', $this->notTaken('email')],
             'password'          => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             // One person = one account: the same phone cannot sign up twice
-            'phone'             => ['required', 'string', 'max:20', 'unique:users,phone'],
+            'phone'             => ['required', 'string', 'min:8', 'max:20', $this->notTaken('phone')],
             // "school" = says they belong to this institution (staff still check),
             // "external" = from outside: deposit is asked for right away.
             'origin'            => ['nullable', 'in:school,external'],
