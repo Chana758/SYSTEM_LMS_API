@@ -148,7 +148,9 @@ class PaymentController extends Controller
     /** GET /payment-config: exchange rate + default currency for the ៛/$ switch. */
     public function config()
     {
-        return response()->json(Money::publicConfig());
+        return response()->json(Money::publicConfig() + [
+            'khqr_currencies' => \App\Services\Payments\PaymentService::khqrCurrencies(),
+        ]);
     }
 
     /** "currency" from the request: KHR (default) or USD. */

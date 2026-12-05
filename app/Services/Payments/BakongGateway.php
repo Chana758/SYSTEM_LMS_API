@@ -24,6 +24,7 @@ class BakongGateway implements PaymentGateway
         private string $merchantCity,
         private int $timeout = 15,
         private string $template = '',
+        private string $templateUsd = '',
     ) {
         // With the bank's static KHQR as template, the account comes from it.
         if ($this->accountId === '' && $this->template !== '') {
@@ -39,11 +40,44 @@ class BakongGateway implements PaymentGateway
         return 'bakong';
     }
 
+    /**
+     * Currencies a QR can be made in. A bank "My KHQR" belongs to ONE account in ONE currency,
+     * so with templates only their currencies are possible. Built from an account ID: both.
+     */
+    public function currencies(): array
+    {
+        if ($this->template === '' && $this->templateUsd === '') {
+            return ['KHR', 'USD'];
+        }
+
+        return array_keys(array_filter($this->templatesByCurrency()));
+    }
+
+    /** @return array{KHR?: string, USD?: string} */
+    private function templatesByCurrency(): array
+    {
+        $out = [];
+        foreach ([$this->template, $this->templateUsd] as $tpl) {
+            if (trim($tpl) === '') {
+                continue;
+            }
+            $code = KhqrBuilder::currencyOf($tpl);
+            $out[$code] ??= $tpl;
+        }
+
+        return $out;
+    }
+
     public function createQr(Payment $payment, array $customer = []): array
     {
-        $qr = $this->template !== ''
+        $templates = $this->templatesByCurrency();
+        if ($templates && ! isset($templates[$payment->currency])) {
+            throw new RuntimeException("No KHQR template for {$payment->currency}: set BAKONG_KHQR_TEMPLATE_USD, or pay in " . implode('/', array_keys($templates)));
+        }
+
+        $qr = $templates
             ? KhqrBuilder::fromTemplate(
-                template: $this->template,
+                template: $templates[$payment->currency],
                 amount: (float) $payment->amount,
                 billNumber: $payment->tran_id,
                 storeLabel: 'Library',
