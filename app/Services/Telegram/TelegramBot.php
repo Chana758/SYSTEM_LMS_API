@@ -40,6 +40,12 @@ class TelegramBot
         ];
     }
 
+    /** 05/12: members may use the bot only when TELEGRAM_FOR_MEMBERS=true; staff always. */
+    public static function allowedFor(?User $user): bool
+    {
+        return $user && ($user->role?->name !== 'member' || (bool) config('services.telegram.members'));
+    }
+
     public function handle(array $update): void
     {
         $msg = $update['message'] ?? null;
@@ -61,6 +67,14 @@ class TelegramBot
 
         [$command, $arg] = array_pad(preg_split('/\s+/', $text, 2), 2, '');
         $command = strtolower(explode('@', $command)[0]);
+
+        // A member account linked before the bot became staff-only: only /stop still works
+        $linked = $this->userFor($chatId);
+        if ($linked && ! self::allowedFor($linked) && ! in_array($command, ['/stop', '/unlink'], true)) {
+            $this->client->send($chatId, self::staffOnlyText());
+
+            return;
+        }
 
         match ($command) {
             '/start' => $arg !== '' ? $this->link($chatId, $arg, $msg['from'] ?? []) : $this->welcome($chatId),
@@ -85,6 +99,12 @@ class TelegramBot
 
         if (! $user) {
             $this->client->send($chatId, "⚠️ កូដនេះផុតកំណត់ ឬមិនត្រឹមត្រូវ។\nសូមចូល App → <b>ប្រវត្តិរូប</b> → ចុច <b>ភ្ជាប់ Telegram</b> ម្តងទៀត។\n\n<i>This link has expired. Tap “Connect Telegram” in your profile again.</i>");
+
+            return;
+        }
+
+        if (! self::allowedFor($user)) {
+            $this->client->send($chatId, self::staffOnlyText());
 
             return;
         }
@@ -204,5 +224,10 @@ class TelegramBot
         $base = rtrim((string) config('app.frontend_url'), '/');
 
         return [['text' => $label, 'url' => $base . $path]];
+    }
+
+    private static function staffOnlyText(): string
+    {
+        return "ℹ️ Bot នេះសម្រាប់បុគ្គលិកបណ្ណាល័យ។\nសមាជិកមើលការរំលឹក (ថ្ងៃសង ពិន័យ ការកក់) នៅក្នុង App → 🔔 ការជូនដំណឹង។\n\n<i>This bot is for library staff. Members see reminders in the app (🔔).</i>";
     }
 }

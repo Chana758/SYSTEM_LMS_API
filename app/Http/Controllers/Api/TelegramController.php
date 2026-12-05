@@ -34,6 +34,8 @@ class TelegramController extends Controller
         return response()->json([
             'enabled'   => TelegramClient::make()->enabled() && config('services.telegram.username'),
             'linked'    => (bool) $u->telegram_chat_id,
+            // 05/12: false for members while the bot is staff-only (the card hides Telegram)
+            'for_me'    => TelegramBot::allowedFor($u),
             'username'  => $u->telegram_username,
             'linked_at' => $u->telegram_linked_at,
             'bot'       => ltrim((string) config('services.telegram.username'), '@'),
@@ -45,6 +47,7 @@ class TelegramController extends Controller
     public function link(Request $request)
     {
         abort_unless(TelegramClient::make()->enabled() && config('services.telegram.username'), 503, __('account.TELEGRAM_OFF'));
+        abort_unless(TelegramBot::allowedFor($request->user()), 403, __('account.TELEGRAM_STAFF_ONLY'));
 
         return response()->json(TelegramBot::newLinkCode($request->user()));
     }

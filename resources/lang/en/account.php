@@ -60,4 +60,5 @@ return [
     'IMPORT_ALERT_BODY'   => ':who imported ":file": :created added · :updated updated.',
     'SCHOOL_CARD_ON'  => 'School card linked. It opens the door right away.',
     'SCHOOL_CARD_OFF' => 'School card unlinked. The phone QR still works.',
+    'TELEGRAM_STAFF_ONLY' => 'The Telegram bot is for staff only. Your reminders are in 🔔 Notifications.',
 ];
