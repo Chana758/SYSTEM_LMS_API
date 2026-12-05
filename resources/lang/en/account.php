@@ -55,4 +55,7 @@ return [
     'KIOSK_SIGNED_OUT' => 'The kiosk is closed.',
     'KIOSK_UNPAIRED' => 'Tablet disconnected. It needs a new code to join again.',
     'IMPORT_DONE_UPDATE' => 'Done: :created added · :updated updated (their cards keep working).',
+    'IMPORT_UPDATE_ADMIN' => 'Updating existing students (new school year) is for the admin only. A librarian can import new members.',
+    'IMPORT_ALERT_TITLE'  => '📥 Members imported',
+    'IMPORT_ALERT_BODY'   => ':who imported ":file": :created added · :updated updated.',
 ];

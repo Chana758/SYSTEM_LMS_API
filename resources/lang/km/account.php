@@ -55,4 +55,7 @@ return [
     'KIOSK_SIGNED_OUT' => 'Kiosk ត្រូវបានបិទ។',
     'KIOSK_UNPAIRED' => 'បានផ្តាច់ Tablet។ វាត្រូវការលេខកូដថ្មីដើម្បីភ្ជាប់វិញ។',
     'IMPORT_DONE_UPDATE' => 'រួចរាល់៖ បន្ថែមថ្មី :created នាក់ · ធ្វើបច្ចុប្បន្នភាព :updated នាក់ (កាតដដែលនៅប្រើបាន)។',
+    'IMPORT_UPDATE_ADMIN' => 'ការធ្វើបច្ចុប្បន្នភាពសិស្សដែលមានស្រាប់ (ឆ្នាំសិក្សាថ្មី) សម្រាប់ Admin ប៉ុណ្ណោះ។ Librarian អាច Import សមាជិកថ្មីបាន។',
+    'IMPORT_ALERT_TITLE'  => '📥 Import សមាជិក',
+    'IMPORT_ALERT_BODY'   => ':who បាន Import «:file»៖ បន្ថែមថ្មី :created · ធ្វើបច្ចុប្បន្នភាព :updated។',
 ];

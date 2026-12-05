@@ -222,6 +222,12 @@ class MemberAccountController extends Controller
         ]);
         $updateMode = $request->boolean('update_existing');
 
+        // Changing hundreds of existing members at once (and renewing them) is the admin's job;
+        // a librarian may still add new members from a file.
+        if ($updateMode && $request->user()->role?->name !== 'admin') {
+            return response()->json(['code' => 'IMPORT_UPDATE_ADMIN', 'message' => __('account.IMPORT_UPDATE_ADMIN')], 403);
+        }
+
         $sheet = Excel::toArray(new class implements ToArray, WithHeadingRow {
             public function array(array $array): void
             {
@@ -373,6 +379,19 @@ class MemberAccountController extends Controller
                 ]);
             }
         });
+
+        // Who imported what, and when (Login history + every admin is told)
+        $file = mb_substr((string) $request->file('file')->getClientOriginalName(), 0, 120);
+        LoginLogger::record('members_import', $request->user(), true, $updateMode ? 'update' : 'create',
+            $file . ' · +' . count($toCreate) . ' / ~' . count($toUpdate));
+        \App\Services\StaffAlert::send(
+            __('account.IMPORT_ALERT_TITLE'),
+            __('account.IMPORT_ALERT_BODY', ['who' => $request->user()->name, 'file' => $file, 'created' => count($toCreate), 'updated' => count($toUpdate)]),
+            '/members',
+            'staff',
+            $request->user()->id,
+            ['admin'],
+        );
 
         return response()->json([
             'message'  => __('account.IMPORT_DONE_UPDATE', ['created' => count($toCreate), 'updated' => count($toUpdate)]),
