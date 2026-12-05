@@ -30,7 +30,7 @@ class NotificationDelivery
         // Staff alerts already went to the staff group in one message
         $inGroup = $n->notes === StaffAlert::MARK && StaffAlert::groupId() !== '';
 
-        if (! $inGroup && $user->telegram_chat_id && $this->telegram->enabled() && ($pref?->telegram_notifications ?? true)) {
+        if (! $inGroup && $user->telegram_chat_id && \App\Services\Telegram\TelegramBot::allowedFor($user) && $this->telegram->enabled() && ($pref?->telegram_notifications ?? true)) {
             $out['telegram'] = $this->telegram->send(
                 (string) $user->telegram_chat_id,
                 $this->telegramText($n),

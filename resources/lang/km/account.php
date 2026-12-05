@@ -60,4 +60,5 @@ return [
     'IMPORT_ALERT_BODY'   => ':who បាន Import «:file»៖ បន្ថែមថ្មី :created · ធ្វើបច្ចុប្បន្នភាព :updated។',
     'SCHOOL_CARD_ON'  => 'បានភ្ជាប់កាតសាលា។ ស្កេនចូលទ្វារបានភ្លាម។',
     'SCHOOL_CARD_OFF' => 'បានផ្តាច់កាតសាលា។ QR ក្នុងទូរស័ព្ទនៅប្រើបាន។',
+    'TELEGRAM_STAFF_ONLY' => 'Telegram Bot សម្រាប់បុគ្គលិកប៉ុណ្ណោះ។ ការរំលឹករបស់អ្នកនៅក្នុង 🔔 ការជូនដំណឹង។',
 ];

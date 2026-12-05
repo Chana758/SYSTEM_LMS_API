@@ -21,6 +21,9 @@ return [
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', ''),
         // Library staff group: add the bot to the group, send /chatid there, paste the number here
         'staff_chat_id'  => env('TELEGRAM_STAFF_CHAT_ID', ''),
+        // 05/12: the bot is for staff. Members get reminders in the app bell (and e-mail);
+        // set TELEGRAM_FOR_MEMBERS=true to let members link their own Telegram again.
+        'members'        => (bool) env('TELEGRAM_FOR_MEMBERS', false),
     ],
 
     'mailgun' => [
