@@ -48,4 +48,10 @@ return [
     'INVITE_INVALID' => 'The invite link is not valid or has expired. Ask the admin for a new one.',
     'INVITE_ACCEPTED' => 'Welcome! Your staff account is ready.',
     'ACCOUNT_EXISTS_ACTIVATE' => 'You already have an account (added by the school). Do not sign up again — use "Activate my account" above with your student ID and date of birth.',
+    'KIOSK_USE_PAIRING' => 'Kiosk accounts do not log in here. On the tablet, open /kiosk and type the 6-digit code from the admin.',
+    'KIOSK_CODE_INVALID' => 'The code is wrong or has expired. Ask the admin for a new one (Settings, Kiosk, Pair tablet).',
+    'KIOSK_PAIRED' => 'This tablet is now the kiosk ":name".',
+    'KIOSK_STAFF_ONLY' => 'Only a librarian or admin can close the kiosk. Email or password is not correct.',
+    'KIOSK_SIGNED_OUT' => 'The kiosk is closed.',
+    'KIOSK_UNPAIRED' => 'Tablet disconnected. It needs a new code to join again.',
 ];

@@ -26,7 +26,10 @@ class KioskDeviceController extends Controller
         );
     }
 
-    /** Creates the kiosk and its own login. The password is shown once. */
+    /**
+     * Creates the kiosk. Its account has a random password nobody ever sees:
+     * the tablet joins with the 6-digit pair code returned here.
+     */
     public function store(Request $request)
     {
         $data = $this->validated($request);
@@ -47,11 +50,10 @@ class KioskDeviceController extends Controller
             return KioskDevice::create($data + ['user_id' => $user->id]);
         });
 
-        return response()->json([
-            'device'   => $device->load('user:id,email'),
-            'login'    => $device->user->email,
-            'password' => $password,
-        ], 201);
+        return response()->json(
+            ['device' => $device->load('user:id,email')] + $this->newPairCode($device),
+            201
+        );
     }
 
     public function update(Request $request, KioskDevice $kioskDevice)
@@ -63,14 +65,36 @@ class KioskDeviceController extends Controller
         return response()->json($kioskDevice->fresh()->load('user:id,email'));
     }
 
-    /** New password; the tablet is logged out and must log in again. */
-    public function resetPassword(KioskDevice $kioskDevice)
+    /** POST kiosk-devices/{id}/pair-code: a new 6-digit code (10 minutes, one use). */
+    public function pairCode(KioskDevice $kioskDevice)
     {
-        $password = $this->newPassword();
-        $kioskDevice->user->forceFill(['password' => Hash::make($password)])->save();
-        $kioskDevice->user->tokens()->delete();
+        return response()->json($this->newPairCode($kioskDevice));
+    }
 
-        return response()->json(['login' => $kioskDevice->user->email, 'password' => $password]);
+    /** POST kiosk-devices/{id}/unpair: the tablet is signed out at once (lost or stolen tablet). */
+    public function unpair(KioskDevice $kioskDevice)
+    {
+        $kioskDevice->user?->tokens()->delete();
+        $kioskDevice->forceFill(['pair_code_hash' => null, 'pair_code_expires_at' => null])->save();
+
+        return response()->json(['message' => __('account.KIOSK_UNPAIRED')]);
+    }
+
+    private function newPairCode(KioskDevice $device): array
+    {
+        // Unique among codes that are still waiting
+        do {
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        } while (KioskDevice::where('pair_code_hash', KioskPairController::hashCode($code))
+            ->where('pair_code_expires_at', '>', now())->exists());
+
+        $expires = now()->addMinutes(KioskPairController::CODE_MINUTES);
+        $device->forceFill([
+            'pair_code_hash'       => KioskPairController::hashCode($code),
+            'pair_code_expires_at' => $expires,
+        ])->save();
+
+        return ['pair_code' => $code, 'pair_expires_at' => $expires->toIso8601String()];
     }
 
     /** New key for the door controller; shown once. */

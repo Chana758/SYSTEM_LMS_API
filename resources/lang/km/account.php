@@ -48,4 +48,10 @@ return [
     'INVITE_INVALID' => 'តំណអញ្ជើញមិនត្រឹមត្រូវ ឬផុតកំណត់។ សូមសុំតំណថ្មីពី Admin។',
     'INVITE_ACCEPTED' => 'សូមស្វាគមន៍! គណនីបុគ្គលិករបស់អ្នករួចរាល់ហើយ។',
     'ACCOUNT_EXISTS_ACTIVATE' => 'អ្នកមានគណនីរួចហើយ (សាលាបានបញ្ចូលឈ្មោះ)។ កុំចុះឈ្មោះថ្មី — ចុច «ធ្វើឲ្យគណនីសកម្ម» ខាងលើ ដោយលេខសិស្ស និងថ្ងៃកំណើត។',
+    'KIOSK_USE_PAIRING' => 'គណនី Kiosk មិន Login នៅទីនេះទេ។ នៅលើ Tablet សូមបើក /kiosk ហើយវាយលេខកូដ 6 ខ្ទង់ពី Admin។',
+    'KIOSK_CODE_INVALID' => 'លេខកូដមិនត្រឹមត្រូវ ឬផុតកំណត់។ សុំលេខកូដថ្មីពី Admin (ការកំណត់ → Kiosk → ភ្ជាប់ Tablet)។',
+    'KIOSK_PAIRED' => 'Tablet នេះជា Kiosk «:name» ហើយ។',
+    'KIOSK_STAFF_ONLY' => 'មានតែ Librarian ឬ Admin ទេដែលអាចបិទ Kiosk។ Email ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។',
+    'KIOSK_SIGNED_OUT' => 'Kiosk ត្រូវបានបិទ។',
+    'KIOSK_UNPAIRED' => 'បានផ្តាច់ Tablet។ វាត្រូវការលេខកូដថ្មីដើម្បីភ្ជាប់វិញ។',
 ];

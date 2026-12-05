@@ -129,6 +129,16 @@ class AuthController extends Controller
             ], 401);
         }
 
+        // Two ways in: people log in here; a door tablet joins with a pair code (/kiosk/pair).
+        if ($user->role?->name === 'kiosk') {
+            LoginLogger::record('login_blocked', $user, false, 'KIOSK_USE_PAIRING', $identifier);
+
+            return response()->json([
+                'code'    => 'KIOSK_USE_PAIRING',
+                'message' => __('account.KIOSK_USE_PAIRING'),
+            ], 403);
+        }
+
         if ($block = $this->accountStatus->loginBlock($user)) {
             LoginLogger::record('login_blocked', $user, false, $block['code'] ?? null, $identifier);
 

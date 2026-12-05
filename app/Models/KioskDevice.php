@@ -12,13 +12,14 @@ class KioskDevice extends Model
         'user_id', 'name', 'location', 'mode', 'door_enabled', 'door_pulse_ms',
     ];
 
-    protected $hidden = ['door_key_hash'];
+    protected $hidden = ['door_key_hash', 'pair_code_hash'];
 
     protected $casts = [
         'door_enabled'      => 'boolean',
         'door_pulse_ms'     => 'integer',
         'last_seen_at'      => 'datetime',
         'door_last_seen_at' => 'datetime',
+        'pair_code_expires_at' => 'datetime',
     ];
 
     protected $appends = ['has_door_key', 'online', 'door_online'];
