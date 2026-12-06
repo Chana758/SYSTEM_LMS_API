@@ -265,6 +265,20 @@ class PaymentService
         ]);
     }
 
+    /**
+     * 06/12: staff saw the money in the library's bank app but Bakong never reported it
+     * (same-bank transfer). Marks the KHQR payment paid with the bank's reference.
+     */
+    public function confirmManually(Payment $payment, User $staff, string $reference): Payment
+    {
+        return $this->markPaid($payment, [
+            'amount'   => (float) $payment->amount,
+            'currency' => $payment->currency,
+            'apv'      => mb_substr('MANUAL ' . $reference, 0, 50),
+            'raw'      => ['manual' => true, 'confirmed_by' => $staff->id, 'reference' => $reference, 'at' => now()->toIso8601String()],
+        ]);
+    }
+
     private function markPaid(Payment $payment, array $result): Payment
     {
         return DB::transaction(function () use ($payment, $result) {

@@ -194,6 +194,40 @@ class PaymentController extends Controller
         return response()->json($this->present($this->payments->refresh($payment, force: true)));
     }
 
+    /**
+     * POST /payments/{payment}/confirm-received (admin, librarian). A KHQR payment that the
+     * bank shows as received but Bakong cannot find (same-bank transfer). Needs the bank's
+     * transaction reference; logged in login history and every admin is alerted.
+     */
+    public function confirmReceived(Request $request, Payment $payment)
+    {
+        $data = $request->validate(['reference' => ['required', 'string', 'min:4', 'max:40']]);
+
+        abort_unless($payment->method === 'khqr', 422, __('payments.CONFIRM_ONLY_KHQR'));
+        abort_unless(in_array($payment->status, [Payment::PENDING, Payment::EXPIRED], true), 422, __('payments.CONFIRM_NOT_OPEN'));
+        abort_if($payment->created_at && $payment->created_at->lt(now()->subDay()), 422, __('payments.CONFIRM_TOO_OLD'));
+
+        $staff = $request->user();
+        $payment = $this->payments->confirmManually($payment, $staff, trim($data['reference']));
+
+        \App\Services\LoginLogger::record('khqr_manual_confirm', $staff, true, $payment->tran_id, trim($data['reference']));
+        \App\Services\StaffAlert::send(
+            __('payments.CONFIRM_ALERT_TITLE'),
+            __('payments.CONFIRM_ALERT_BODY', [
+                'staff'  => $staff->name,
+                'amount' => number_format((float) $payment->amount, $payment->currency === 'USD' ? 2 : 0) . ($payment->currency === 'USD' ? ' $' : '៛'),
+                'tran'   => $payment->tran_id,
+                'ref'    => trim($data['reference']),
+            ]),
+            '/fines/payments',
+            'payment',
+            $staff->id,
+            ['admin'],
+        );
+
+        return response()->json($this->present($payment));
+    }
+
     /** GET /payment-config: exchange rate + default currency for the ៛/$ switch. */
     public function config()
     {

@@ -47,4 +47,9 @@ return [
     'ACCOUNT_CHANGED_BODY'        => ':who changed it to: :what. If this was not you, check at once.',
     'RULES_SAVED' => 'Fine rules saved.',
     'RULES_SAVED_RECALC' => 'Saved. :n overdue fines recalculated at the new rate.',
+    'CONFIRM_ONLY_KHQR' => 'Only KHQR payments can be confirmed.',
+    'CONFIRM_NOT_OPEN' => 'This payment is already closed (paid or cancelled).',
+    'CONFIRM_TOO_OLD' => 'This QR is older than 24 hours — start a new payment.',
+    'CONFIRM_ALERT_TITLE' => '⚠️ KHQR payment confirmed by hand',
+    'CONFIRM_ALERT_BODY' => ':staff confirmed receiving :amount (:tran) · bank reference :ref. Please check it against the bank app.',
 ];
