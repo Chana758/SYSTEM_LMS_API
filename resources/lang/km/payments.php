@@ -52,4 +52,8 @@ return [
     'CONFIRM_TOO_OLD' => 'QR នេះចាស់ជាង 24 ម៉ោង — បង្កើតការបង់ថ្មី។',
     'CONFIRM_ALERT_TITLE' => '⚠️ បញ្ជាក់ការបង់ KHQR ដោយដៃ',
     'CONFIRM_ALERT_BODY' => ':staff បានបញ្ជាក់ថាទទួល :amount (:tran) · លេខយោងធនាគារ :ref។ សូមផ្ទៀងផ្ទាត់ជាមួយ App ធនាគារ។',
+    'CLOSING_TG_TITLE' => 'បិទបញ្ជីប្រចាំថ្ងៃ',
+    'CLOSING_TG_BODY' => ':name · :date · :count ការបង់ · រាប់បាន :khr៛ + $:usd · :diff',
+    'CLOSING_TG_OK' => 'ត្រូវគ្នា',
+    'CLOSING_TG_DIFF' => 'ខុស :khr៛ / $:usd',
 ];
