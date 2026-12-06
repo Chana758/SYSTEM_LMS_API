@@ -157,9 +157,13 @@ class PaymentService
      * Ask the bank and update the payment. Safe to call many times (polling + callback).
      * $force skips the small wait between two checks (used by the bank callback).
      */
-    public function refresh(Payment $payment, bool $force = false): Payment
+    public function refresh(Payment $payment, bool $force = false, bool $includeExpired = false): Payment
     {
-        if (! $payment->isPending()) {
+        // The background sweep also re-checks QRs we marked expired: a payer may have paid
+        // in the last seconds, or after the member asked for a new QR (៛/$ switch).
+        $checkable = $payment->isPending()
+            || ($includeExpired && $payment->status === Payment::EXPIRED && $payment->method === 'khqr' && $payment->qr_string);
+        if (! $checkable) {
             return $payment;
         }
 
@@ -312,10 +316,15 @@ class PaymentService
     /** What "paid" means for each purpose. */
     private function applyToPayable(Payment $payment): void
     {
+        // Paid twice? (e.g. an old QR paid after the fine was settled another way): staff must refund.
+        $alreadyPaid = $payment->purpose === 'fine'
+            && Fine::whereKey($payment->payable_id)->where('status', '!=', 'unpaid')->exists();
+
         \App\Services\StaffAlert::send(
-            'បានទទួលប្រាក់តាម KHQR',
+            $alreadyPaid ? '⚠️ ទទួលប្រាក់ KHQR ពីរដង — ត្រូវសងវិញ' : 'បានទទួលប្រាក់តាម KHQR',
             number_format((float) ($payment->amount_khr ?? $payment->amount)) . '៛ · ' . (['deposit' => 'ប្រាក់កក់', 'counter' => 'តុគិតលុយ'][$payment->purpose] ?? 'ពិន័យ')
-                . ' · ' . ($payment->user?->name ?? '') . ' · ' . $payment->tran_id,
+                . ' · ' . ($payment->user?->name ?? '') . ' · ' . $payment->tran_id
+                . ($alreadyPaid ? ' · ពិន័យនេះបានបង់រួចហើយ' : ''),
             '/fines/payments',
             'payment',
         );

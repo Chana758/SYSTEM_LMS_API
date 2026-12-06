@@ -28,6 +28,8 @@ class Kernel extends ConsoleKernel
     // 05/12: overdue fines grow every day while the book is still out
     $schedule->command('fines:accrue-overdue')->dailyAt('00:15')->withoutOverlapping();
     $schedule->command('payments:check-bakong-token')->dailyAt('08:30');
+    // 06/12: record KHQR payments even if the payer closed the screen (fine paid + Telegram)
+    $schedule->command('payments:sweep-khqr')->everyMinute()->withoutOverlapping();
     // B4.7: check out people who left without scanning (every 15 minutes, closes after closing time)
     $schedule->command('visits:close-forgotten')->everyFifteenMinutes()->withoutOverlapping();
 }
