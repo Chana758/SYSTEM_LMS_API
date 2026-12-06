@@ -45,6 +45,11 @@ class KhqrCheck extends Command
             // Shared bank IDs (ACLEDA "khqr@aclb") carry the real account number in sub-tag 01
             $acc = KhqrBuilder::parse(KhqrBuilder::parse(substr(trim($tpl), 0, -8))['29'] ?? '');
             $rows[] = [$name, $cur, trim(($acc['00'] ?? '') . ' · ' . ($acc['01'] ?? ''), ' ·'), 'OK', $test];
+            // 06/12: a bank's shared ID (khqr@aclb + account no.) = payments from the SAME bank's app
+            // never reach Bakong, so they cannot turn "paid" by themselves.
+            if (str_starts_with(strtolower($acc['00'] ?? ''), 'khqr@')) {
+                $shared = true;
+            }
             if (str_starts_with($name, 'USD') && $cur !== 'USD') {
                 $this->warn('BAKONG_KHQR_TEMPLATE_USD is a ' . $cur . ' account: copy the QR of the DOLLAR account.');
                 $ok = false;
@@ -52,6 +57,10 @@ class KhqrCheck extends Command
         }
 
         $this->table(['.env key', 'Currency', 'Bakong account', 'Text', 'Test'], $rows);
+        if (! empty($shared)) {
+            $this->warn('⚠ Shared bank ID (khqr@…): payments from that same bank’s app (e.g. ACLEDA → ACLEDA) do not reach Bakong and will NOT turn "paid" by themselves.');
+            $this->warn('  For every bank app to work: use a Bakong account QR (Bakong app → receive QR) in Settings → KHQR receiving accounts.');
+        }
         $this->info('Pay screen offers: ' . implode(' and ', PaymentService::khqrCurrencies()));
         $this->line('Driver: ' . config('payment.driver') . ' (fake = no real money)');
 
