@@ -254,6 +254,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('payments/counter', [PaymentController::class, 'counter'])->middleware('throttle:20,1');
         Route::post('payments/counter-cash', [PaymentController::class, 'counterCash'])->middleware('throttle:30,1');
         Route::post('payments/{payment}/simulate-paid', [PaymentController::class, 'simulatePaid']);
+        // 06/12: Bakong cannot see same-bank KHQR payments (ACLEDA app → ACLEDA account): staff confirm after checking the bank app
+        Route::post('payments/{payment}/confirm-received', [PaymentController::class, 'confirmReceived'])->middleware('throttle:10,1');
 
         // End-of-day cash close (once per staff per day, never edited)
         Route::get('cash-closing', [CashClosingController::class, 'show']);
