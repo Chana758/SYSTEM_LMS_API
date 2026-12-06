@@ -52,4 +52,8 @@ return [
     'CONFIRM_TOO_OLD' => 'This QR is older than 24 hours — start a new payment.',
     'CONFIRM_ALERT_TITLE' => '⚠️ KHQR payment confirmed by hand',
     'CONFIRM_ALERT_BODY' => ':staff confirmed receiving :amount (:tran) · bank reference :ref. Please check it against the bank app.',
+    'CLOSING_TG_TITLE' => 'Daily cash close',
+    'CLOSING_TG_BODY' => ':name · :date · :count payments · counted :khr៛ + $:usd · :diff',
+    'CLOSING_TG_OK' => 'matches',
+    'CLOSING_TG_DIFF' => 'difference :khr៛ / $:usd',
 ];

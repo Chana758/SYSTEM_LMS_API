@@ -88,22 +88,21 @@ class CashClosingController extends Controller
             'note'           => $data['note'] ?? null,
         ]);
 
-        // A difference is reported to every admin.
-        if ($diffKhr != 0 || $diffUsd != 0) {
-            User::whereHas('role', fn ($q) => $q->where('name', 'admin'))->each(fn (User $admin) => Notification::create([
-                'user_id' => $admin->id,
-                'title'   => __('payments.CLOSING_DIFF_TITLE'),
-                'message' => __('payments.CLOSING_DIFF_BODY', [
-                    'name' => $staff->name, 'date' => $date->format('d/m/Y'),
-                    'khr'  => ($diffKhr > 0 ? '+' : '') . number_format($diffKhr),
-                    'usd'  => ($diffUsd > 0 ? '+' : '') . number_format($diffUsd, 2),
-                ]),
-                'type'    => 'system',
-                'link'    => '/fines/payments',
-                'is_read' => false,
-                'sent_at' => now(),
-            ]));
-        }
+        // 06/12: every daily close is posted to the staff Telegram group (and the bell of admins)
+        \App\Services\StaffAlert::send(
+            ($diffKhr != 0 || $diffUsd != 0 ? '⚠️ ' : '✅ ') . __('payments.CLOSING_TG_TITLE'),
+            __('payments.CLOSING_TG_BODY', [
+                'name' => $staff->name, 'date' => $date->format('d/m/Y'), 'count' => $expected['payments_count'],
+                'khr' => number_format((float) $data['counted_khr']), 'usd' => number_format((float) $data['counted_usd'], 2),
+                'diff' => ($diffKhr != 0 || $diffUsd != 0)
+                    ? __('payments.CLOSING_TG_DIFF', ['khr' => ($diffKhr > 0 ? '+' : '') . number_format($diffKhr), 'usd' => ($diffUsd > 0 ? '+' : '') . number_format($diffUsd, 2)])
+                    : __('payments.CLOSING_TG_OK'),
+            ]),
+            '/fines/payments',
+            'payment',
+            $staff->id,
+            ['admin'],
+        );
 
         return response()->json(['message' => __('payments.CLOSING_SAVED'), 'closing' => $closing], 201);
     }

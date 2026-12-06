@@ -31,17 +31,15 @@ class CheckBakongToken extends Command
         $this->info("Bakong token expires in {$days} days.");
 
         if ($days <= 10) {
-            User::whereHas('role', fn ($q) => $q->where('name', 'admin'))->each(function (User $admin) use ($days) {
-                Notification::create([
-                    'user_id' => $admin->id,
-                    'title'   => __('payments.TOKEN_EXPIRING_TITLE'),
-                    'message' => __('payments.TOKEN_EXPIRING_BODY', ['days' => max(0, $days)]),
-                    'type'    => 'system',
-                    'link'    => '/settings/system',
-                    'is_read' => false,
-                    'sent_at' => now(),
-                ]);
-            });
+            // 06/12: bell for admins + the staff Telegram group
+            \App\Services\StaffAlert::send(
+                __('payments.TOKEN_EXPIRING_TITLE'),
+                __('payments.TOKEN_EXPIRING_BODY', ['days' => max(0, $days)]),
+                '/settings/system',
+                'system',
+                null,
+                ['admin'],
+            );
         }
 
         return self::SUCCESS;
