@@ -55,7 +55,8 @@ class KioskPairController extends Controller
 
         return response()->json([
             'message'        => __('account.KIOSK_PAIRED', ['name' => $device->name]),
-            'user'           => $user,
+            // role must be loaded: the app routes the tablet by user.role.name ("kiosk")
+            'user'           => $user->load('role'),
             'account_notice' => null,
             'token_type'     => 'Bearer',
             'access_token'   => $user->createToken('kiosk_tablet', ['*'], $expiresAt)->plainTextToken,
