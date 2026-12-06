@@ -169,14 +169,14 @@ class ReservationService
 
             $this->notify(
                 $member->user_id,
-                'Reservation Confirmed',
-                "You have been added to the queue for \"{$reservation->book->title}\" (position {$nextPriority}).",
+                'បានកក់សៀវភៅ',
+                "អ្នកនៅក្នុងជួររង់ចាំ «{$reservation->book->title}» (លំដាប់ទី {$nextPriority})។ យើងនឹងជូនដំណឹងពេលសៀវភៅមកដល់។",
                 '/my-reservations'
             );
 
             $this->notifyStaff(
-                'New Book Reservation',
-                "Member {$reservation->member->user->name} has requested a reservation for \"{$reservation->book->title}\".",
+                'ការកក់ថ្មី',
+                "{$reservation->member->user->name} បានកក់ «{$reservation->book->title}»។",
                 "/reservations/{$reservation->id}",
                 $actor->id
             );
@@ -209,17 +209,17 @@ class ReservationService
 
             $this->notify(
                 $r->member->user_id,
-                'Reservation Cancelled',
+                'ការកក់ត្រូវបានលុបចោល',
                 $byStaff
-                    ? "Your reservation for \"{$r->book->title}\" was cancelled by a librarian."
-                    : "Your reservation for \"{$r->book->title}\" has been cancelled.",
+                    ? "បណ្ណារក្សបានលុបការកក់ «{$r->book->title}» របស់អ្នក។"
+                    : "អ្នកបានលុបការកក់ «{$r->book->title}»។",
                 '/my-reservations'
             );
 
             if (! $byStaff) {
                 $this->notifyStaff(
-                    'Reservation Cancelled',
-                    "{$r->member->user->name} cancelled the reservation for \"{$r->book->title}\".",
+                    'ការកក់ត្រូវបានលុបចោល',
+                    "{$r->member->user->name} បានលុបការកក់ «{$r->book->title}»។",
                     "/reservations/{$r->id}",
                     $actor->id
                 );
@@ -254,8 +254,8 @@ class ReservationService
 
             $this->notify(
                 $r->member->user_id,
-                'Reservation Completed',
-                "You've picked up \"{$r->book->title}\". Enjoy your read!",
+                'បានយកសៀវភៅកក់',
+                "អ្នកបានយក «{$r->book->title}» រួចហើយ។ រីករាយនឹងការអាន!",
                 '/my-reservations'
             );
 
@@ -335,9 +335,9 @@ class ReservationService
 
                 $this->notify(
                     $next->member->user_id,
-                    'Your reserved book is ready!',
-                    "\"{$next->book->title}\" is now ready for pickup. Please collect it by "
-                        . $next->expire_date->format('M d, Y') . '.',
+                    '📗 សៀវភៅដែលអ្នកកក់មកដល់ហើយ!',
+                    "«{$next->book->title}» ទុកសម្រាប់អ្នកនៅតុបណ្ណាល័យ។ សូមមកយកមុនថ្ងៃ "
+                        . $next->expire_date->format('d/m/Y') . '។',
                     '/my-reservations'
                 );
 
@@ -378,8 +378,8 @@ class ReservationService
 
                 $this->notify(
                     $r->member->user_id,
-                    'Reservation expired',
-                    "Your reservation for \"{$r->book->title}\" has expired.",
+                    'ការកក់ផុតកំណត់',
+                    "ការកក់ «{$r->book->title}» របស់អ្នកបានផុតកំណត់។",
                     '/my-reservations'
                 );
 
