@@ -40,7 +40,7 @@ class NotificationDelivery
 
         if ($n->notes !== StaffAlert::MARK && self::mailWanted($n) && self::mailReady() && $user->email && ! self::isTestAddress($user->email) && ($pref?->email_notifications ?? true)) {
             try {
-                Mail::to($user->email, $user->name)->send(new LibraryNotificationMail($n, $user->name));
+                Mail::to($user->email, $user->name)->queue(new LibraryNotificationMail($n, $user->name));
                 $out['email'] = true;
             } catch (\Throwable $e) {
                 Log::warning('Notification e-mail failed: ' . $e->getMessage());
@@ -81,7 +81,7 @@ class NotificationDelivery
             return false;
         }
         try {
-            Mail::to($user->email, $user->name)->send(new LibraryNotificationMail(
+            Mail::to($user->email, $user->name)->queue(new LibraryNotificationMail(
                 new Notification(['title' => $title, 'message' => $message, 'type' => $type, 'link' => $link]),
                 $user->name,
             ));
