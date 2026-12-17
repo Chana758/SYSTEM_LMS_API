@@ -51,8 +51,10 @@ Built with **Laravel 13**, **PostgreSQL**, **Sanctum** and **Laravel Reverb**. C
 - Settings, backup / restore, demo mode.
 
 **In progress**
-- E-book library: the rules for who can read what are being redesigned.
-- AI book recommendations, and a chatbot through the Groq API (prototype).
+The first two need careful rules, so they are hidden from the menu until the logic is right.
+- **E-book library:** reading works in a first version. The rules come first: who may read, how many people at once, for how long, and which files the library has the right to share.
+- **Book recommendations:** a first version suggests books from the categories a member has borrowed. The logic still needs work: new members with no history, and books that are not on the shelf.
+- **Chatbot** through the Groq API (prototype).
 
 ---
 
