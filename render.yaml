@@ -62,3 +62,5 @@ services:
         value: bakong
       - key: BAKONG_ACCOUNT_ID   # not a real account
         value: demo_library@demo
+      - key: TRUSTED_PROXIES     # visitors reach us through Render's proxy
+        value: REMOTE_ADDR,10.0.0.0/8
