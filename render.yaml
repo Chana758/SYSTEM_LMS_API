@@ -1,0 +1,64 @@
+# Render Blueprint for the free LMS demo: New > Blueprint > this repository.
+# Render asks for the values marked "sync: false".
+services:
+  - type: web
+    name: smart-nexus-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: sam/deploy
+    healthCheckPath: /
+    envVars:
+      # Secrets: never written in this file
+      - key: APP_KEY
+        generateValue: true
+      - key: DB_URL            # Neon connection string of the DEMO project
+        sync: false
+      - key: FRONTEND_URL      # https://....vercel.app (no / at the end)
+        sync: false
+      - key: DEMO_PASSWORD     # shown to visitors, 8+ characters
+        sync: false
+
+      # App
+      - key: APP_NAME
+        value: Smart Nexus
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Phnom_Penh
+
+      # Demo
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_DATABASE_NAME
+        value: neondb
+
+      # Simple drivers for one small free server
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: CACHE_DRIVER
+        value: file
+      - key: SESSION_DRIVER
+        value: array
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: BROADCAST_DRIVER
+        value: log
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+
+      # No real emails and no real payments
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: demo@example.com
+      - key: PAYMENT_DRIVER
+        value: bakong
+      - key: BAKONG_ACCOUNT_ID   # not a real account
+        value: demo_library@demo
