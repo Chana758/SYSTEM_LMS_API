@@ -1,10 +1,11 @@
 # Smart Nexus LMS: Library Management REST API
 
 REST API for **Smart Nexus**, a bilingual (Khmer / English) library management system for a university or school library.
-It runs the front of the library: the door, the desk and the cash box, as well as the catalogue, members, loans, reservations, fines, e-books, reports and an AI assistant.
+It runs the front of the library: the door, the desk and the cash box, as well as the catalogue, members, loans, reservations, fines and reports.
 
 Built with **Laravel 13**, **PostgreSQL**, **Sanctum** and **Laravel Reverb**. Case study: a university library in Phnom Penh (practicum by Sam Channa and Vyza).
 
+- **Live API:** [smart-nexus-api.onrender.com/api/public/books](https://smart-nexus-api.onrender.com/api/public/books) (public catalogue, sample data). It runs on a free server that sleeps when nobody uses it: the first request can take about a minute.
 - Frontend (Vue 3): [Chana758/SYSTEM_LMS](https://github.com/Chana758/SYSTEM_LMS)
 
 ---
@@ -45,10 +46,13 @@ Built with **Laravel 13**, **PostgreSQL**, **Sanctum** and **Laravel Reverb**. C
 - Telegram is for the **staff group only**: payments, daily cash closing, new members, daily summary.
 - Staff can message members by app, e-mail or both.
 
-**Reports, AI, admin**
+**Reports and admin**
 - Dashboard and reports (loans, fines, members, stock, revenue in ៛/$, visits by hour), export PDF / Excel.
-- AI book recommendations and a chatbot through the Groq API (prototype).
 - Settings, backup / restore, demo mode.
+
+**In progress**
+- E-book library: the rules for who can read what are being redesigned.
+- AI book recommendations, and a chatbot through the Groq API (prototype).
 
 ---
 
@@ -131,6 +135,22 @@ php artisan reverb:start       # real time on port 8080
 php artisan schedule:work      # scheduled jobs (needed for KHQR payments)
 php artisan telegram:poll      # staff Telegram bot (run only one)
 ```
+
+---
+
+## Deployment (portfolio demo)
+
+The demo API runs on **Render** (free plan, Docker) with a separate **Neon** PostgreSQL database that holds only sample data.
+
+| File | What it does |
+|---|---|
+| `render.yaml` | Render Blueprint: service, region and environment variables (secrets are typed in Render, never in Git) |
+| `Dockerfile` | Builds the server: PHP 8.4, Apache, extensions, Composer packages |
+| `deploy/render/start.sh` | On every start: cache config and routes, run migrations, load the demo data, start Apache |
+| `deploy/render/apache.conf`, `php.ini` | Web server and PHP limits for a 512 MB server |
+
+`DEMO_MODE=true` makes the demo accounts read-only and turns off sign-up and password reset. The demo seeder runs only on the database named in `DEMO_DATABASE_NAME`.
+Not active on the free demo: real-time events (Reverb), scheduled jobs, e-mail, Telegram and real KHQR payments.
 
 ---
 
