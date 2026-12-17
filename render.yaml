@@ -6,7 +6,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    branch: sam/deploy
+    branch: sam-channa/deploy
     healthCheckPath: /
     envVars:
       # Secrets: never written in this file
