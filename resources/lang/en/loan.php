@@ -23,4 +23,9 @@ return [
     'SELF_DONE'               => ':count book(s) borrowed. Thank you!',
     'SELF_DONE_NONE'          => 'No books borrowed.',
     'OVERDUE_BOOK'            => 'Please return the overdue book first: “:title” (:days days late).',
+    'EXTERNAL_NEEDS_APPROVAL_DEPOSIT' => 'External members must be approved and pay the deposit at the desk first.',
+    'SELF_NOT_ALLOWED_EXTERNAL'       => 'External members, please borrow your books at the desk.',
+    'SELF_NOT_CHECKED_IN'             => 'Please scan your card at the entrance first, then you can borrow by yourself.',
+    
+
 ];
