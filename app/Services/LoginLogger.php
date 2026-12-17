@@ -22,11 +22,14 @@ class LoginLogger
         ?string $device = null,
     ): void {
         try {
-            $request = request();
+            // Public demo: every visitor shares the same accounts and can open the login log,
+            // so nothing about a visitor (IP, browser, what they typed) is stored.
+            $demo = (bool) config('demo.enabled');
+            $request = $demo ? null : request();
 
             LoginLog::create([
                 'user_id'    => $user?->id,
-                'identifier' => $identifier !== null ? Str::limit($identifier, 180, '') : null,
+                'identifier' => $identifier !== null && ! $demo ? Str::limit($identifier, 180, '') : null,
                 'event'      => $event,
                 'success'    => $success,
                 'reason'     => $reason,
