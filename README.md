@@ -50,11 +50,37 @@ Built with **Laravel 13**, **PostgreSQL**, **Sanctum** and **Laravel Reverb**. C
 - Dashboard and reports (loans, fines, members, stock, revenue in ៛/$, visits by hour), export PDF / Excel.
 - Settings, backup / restore, demo mode.
 
-**In progress**
-The first two need careful rules, so they are hidden from the menu until the logic is right.
-- **E-book library:** reading works in a first version. The rules come first: who may read, how many people at once, for how long, and which files the library has the right to share.
-- **Book recommendations:** a first version suggests books from the categories a member has borrowed. The logic still needs work: new members with no history, and books that are not on the shelf.
-- **Chatbot** through the Groq API (prototype).
+**AI book recommendations** (✅ done · 🚧 in progress · 📋 planned)
+
+A hybrid recommender. The engine is written in the app (no outside model decides which books to show); Groq only phrases the answer.
+
+| Part | How it works | Status |
+|---|---|---|
+| Collaborative filtering | Item-based: cosine similarity between books, from who borrowed, reserved, rated or read them. Stored in `book_similarities` | 📋 |
+| Content similarity | Character n-gram TF-IDF on title, author, category and description; works for Khmer, which has no spaces between words | 📋 |
+| Hybrid score | `0.5 × collaborative + 0.3 × content + 0.2 × popular in the member's major and year` | 🚧 first version ranks by borrowed categories |
+| Cold start | New members: content + popular in their major and year | 📋 |
+| Rules | Skip books already borrowed, on loan or marked 👎; books on the shelf first | 📋 |
+| Reasons in Khmer | Taken from the part that scored highest ("because you borrowed …") | 📋 |
+| Course reading lists | `courses` and `course_books`; books for the member's courses rank first | 📋 |
+| Thesis helper | Topic in Khmer or English → books and past theses | 📋 |
+| Ask AI | Chatbot with tools (`search_books`, `recommend_books`) that answer only from the catalogue | 🚧 prototype with `search_books` |
+| Books to buy | High demand, few copies, and searches with no result (`search_logs`) | 📋 |
+| Evaluation | Leave-one-out Hit Rate@10 and Precision@5 against random, most popular and same-category baselines; clicks per suggestion | 📋 |
+| Privacy | Members can turn recommendations off | 📋 |
+
+Results are cached per member for 6 hours (the free server sleeps, so nothing runs at night) and can be rebuilt from the admin page.
+
+**E-books and theses**
+
+| Part | Status |
+|---|---|
+| Upload, read, progress, favourites | ✅ first version |
+| One policy for list, show, stream and download: `public`, `member_only`, `in_library` (library network), `abstract_only` | 🚧 the list filters; show and stream checks come next |
+| Signed stream links (short-lived), watermark data (name, ID, time), downloads off by default, reading log | 🚧 signed links |
+| Bookmarks and "continue reading" | 🚧 progress is saved |
+| Thesis repository (`theses`): student, supervisor, year, faculty, major, abstract, keywords | 📋 |
+| Files in cloud storage (Cloudflare R2), so they survive restarts | 📋 |
 
 ---
 
@@ -86,10 +112,10 @@ All routes are in `routes/api.php` and start with `/api`. Almost every route nee
 | Members and staff | `/members`, `/membership-types`, `/staff-invites`, `/import` | Staff, admin |
 | Door and kiosk | `/door`, `/kiosk`, `/kiosk-devices`, `/visits`, `/visit-settings` | Kiosk device, staff |
 | Fines and payments | `/fines`, `/fine-rules`, `/payments`, `/cash`, `/cash-closings`, `/my-payments` | Staff; members (own) |
-| E-books | `/ebooks`, `/my-list` | Everyone reads, staff edit |
+| E-books and theses | `/ebooks`, `/my-list`, `/theses` (planned) | Everyone reads (by access level), staff edit |
 | Dashboard and reports | `/dashboard`, `/reports`, `/login-logs` | Staff, admin |
 | Notifications | `/notifications`, `/telegram` | Everyone; staff send |
-| AI | `/chatbot`, `/recommendations` | Logged in |
+| AI | `/chatbot`, `/recommendations`, `/books/{book}/similar`, `/courses`, `/ai/*` (planned) | Logged in; `/admin/ai/*` for admin |
 | Settings, backup | `/settings`, `/backup`, `/branding` | Admin |
 
 ---
