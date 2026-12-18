@@ -25,6 +25,17 @@ class DemoSeeder extends Seeder
 
     private const ISBN_PREFIX = 'DEMO-LMS-ISBN-';
 
+    /**
+     * Cover art from Open Library (free book-cover service used by many libraries), by catalog code.
+     * Stored as a full URL so it survives Render restarts (uploaded files do not).
+     */
+    private const COVERS = [
+        '001' => 8634250,  '002' => 7005914,  '003' => 12374726, '004' => 418324,
+        '005' => 8065615,  '006' => 6601119,  '007' => 14829099, '008' => 14665299,
+        '009' => 14351077, '010' => 10590366, '011' => 211529,   '012' => 7082166,
+        '013' => 12539702, '014' => 8283901,
+    ];
+
     private const BARCODE_PREFIX = 'DEMO-LMS-COPY-';
 
     public function run(): void
@@ -429,6 +440,9 @@ class DemoSeeder extends Seeder
                 ),
                 'acquired_date' => now()->subMonths(8)->toDateString(),
                 'status' => 'available',
+                'cover_image' => isset(self::COVERS[$code])
+                    ? 'https://covers.openlibrary.org/b/id/' . self::COVERS[$code] . '-L.jpg'
+                    : null,
             ]);
 
             $book->deleted_at = null;
