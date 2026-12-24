@@ -164,6 +164,7 @@ Route::middleware('auth:sanctum')->prefix('reservations')->group(function () {
 Route::middleware('auth:sanctum')->prefix('ebooks')->group(function () {
     Route::get('/', [EbookController::class, 'index']);
     Route::get('{ebook}', [EbookController::class, 'show']);
+    Route::post('{ebook}/read', [EbookController::class, 'read']);
     Route::post('{ebook}/download', [EbookController::class, 'download']);
     Route::get('{ebook}/progress', [EbookController::class, 'getProgress']);
     Route::put('{ebook}/progress', [EbookController::class, 'updateProgress']);

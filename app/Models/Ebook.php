@@ -19,7 +19,12 @@ class Ebook extends Model
         'view_count',
         'is_downloadable',
         'access_type',
+        'license_type',
     ];
+
+    /** B8.1: rights types; only the free ones may ever be downloaded. */
+    public const LICENSE_TYPES = ['public_domain', 'school', 'licensed'];
+    public const DOWNLOADABLE_LICENSES = ['public_domain', 'school'];
 
     protected $casts = [
         'is_downloadable' => 'boolean',
@@ -28,6 +33,28 @@ class Ebook extends Model
         'view_count'      => 'integer',
     ];
     protected $hidden = ['file_url'];
+
+    /** Lets the UI hide the Download button without repeating the rule. */
+    protected $appends = ['can_download'];
+
+    public function getCanDownloadAttribute(): bool
+    {
+        return $this->canDownload();
+    }
+
+    /** Downloads need the staff switch on AND a free license (an author's book is read online only). */
+    public function canDownload(): bool
+    {
+        return $this->is_downloadable
+            && in_array($this->license_type ?? 'school', self::DOWNLOADABLE_LICENSES, true);
+    }
+
+    /** A licensed book can never be stored as downloadable, whatever the form sent. */
+    public static function downloadableFor(string $licenseType, bool $requested): bool
+    {
+        return $requested && in_array($licenseType, self::DOWNLOADABLE_LICENSES, true);
+    }
+
     public function book()
     {
         return $this->belongsTo(Book::class);

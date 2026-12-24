@@ -63,26 +63,38 @@ class EbookController extends Controller
         return response()->json($data);
     }
 
-    /** Issue a 10-minute signed URL to stream the file, if downloads are allowed. */
+    /**
+     * Issue a 10-minute signed URL so the in-app reader can open the file.
+     * Reading online is allowed for every e-book the user can see, even when
+     * downloading is not (EB1), so this is separate from download().
+     */
+    public function read(Request $request, Ebook $ebook)
+    {
+        return response()->json($this->signedFile($ebook));
+    }
+
+    /** Issue a 10-minute signed URL to save the file, only if this e-book may be downloaded. */
     public function download(Request $request, Ebook $ebook)
     {
-        if (!$ebook->is_downloadable) {
-            return response()->json(['message' => 'This e-book is not available for download.'], 403);
+        if (!$ebook->canDownload()) {
+            return response()->json([
+                'code'    => 'NOT_DOWNLOADABLE',
+                'message' => 'This e-book can be read online but not downloaded.',
+            ], 403);
         }
 
         $ebook->increment('download_count');
 
-        $signedUrl = URL::temporarySignedRoute(
-            'ebooks.stream',
-            now()->addMinutes(10),
-            ['ebook' => $ebook->id]
-        );
+        return response()->json($this->signedFile($ebook));
+    }
 
-        return response()->json([
-            'file_url' => $signedUrl,
+    private function signedFile(Ebook $ebook): array
+    {
+        return [
+            'file_url' => URL::temporarySignedRoute('ebooks.stream', now()->addMinutes(10), ['ebook' => $ebook->id]),
             'format'   => $ebook->format,
             'expires_in_minutes' => 10,
-        ]);
+        ];
     }
 
     /** Serve the actual file; only reachable through a valid signed URL. */
@@ -141,7 +153,10 @@ class EbookController extends Controller
             'format'          => ['required', 'in:pdf,epub,mobi'],
             'is_downloadable' => ['boolean'],
             'access_type'     => ['required', 'in:public,member_only'],
+            'license_type'    => ['sometimes', 'in:' . implode(',', Ebook::LICENSE_TYPES)],
         ]);
+
+        $license = $validated['license_type'] ?? 'school';
 
         // Store privately — NOT the public disk, so files can't be guessed/accessed directly.
         $path = $request->file('file')->store('ebooks', 'local');
@@ -151,8 +166,10 @@ class EbookController extends Controller
             'file_url'        => $path,
             'format'          => $validated['format'],
             'file_size'       => $request->file('file')->getSize(),
-            'is_downloadable' => $validated['is_downloadable'] ?? true,
+            // EB1: off unless staff allow it, and never for an author's licensed book
+            'is_downloadable' => Ebook::downloadableFor($license, (bool) ($validated['is_downloadable'] ?? false)),
             'access_type'     => $validated['access_type'],
+            'license_type'    => $license,
         ]);
 
         return response()->json([
@@ -169,7 +186,14 @@ class EbookController extends Controller
             'format'          => ['sometimes', 'in:pdf,epub,mobi'],
             'is_downloadable' => ['sometimes', 'boolean'],
             'access_type'     => ['sometimes', 'in:public,member_only'],
+            'license_type'    => ['sometimes', 'in:' . implode(',', Ebook::LICENSE_TYPES)],
         ]);
+
+        // Switching a book to "licensed" also switches its download off.
+        $validated['is_downloadable'] = Ebook::downloadableFor(
+            $validated['license_type'] ?? $ebook->license_type ?? 'school',
+            (bool) ($validated['is_downloadable'] ?? $ebook->is_downloadable)
+        );
 
         $oldFile = $ebook->file_url;
         $newFile = null;

@@ -78,6 +78,7 @@ class DemoEbookSeeder extends Seeder
                     'view_count' => 0,
                     'is_downloadable' => true,
                     'access_type' => 'public',
+                    'license_type' => 'public_domain',
                 ]);
 
                 $ebook->deleted_at = null;
