@@ -18,11 +18,6 @@ use Illuminate\Support\Facades\DB;
 
 class BorrowController extends Controller
 {
-    protected int $borrowDays = 14;
-    protected int $finePerDay = 500;
-    protected int $maxRenewals = 2;
-    protected int $renewDays = 7;
-
     public function index(Request $request)
     {
         $query = BorrowTransaction::with(['member.user', 'bookCopy.book.category', 'librarian.user', 'fines'])
@@ -59,7 +54,7 @@ class BorrowController extends Controller
     {
         $member = Member::where('user_id', $request->user()->id)->firstOrFail();
 
-        $borrows = BorrowTransaction::with(['bookCopy.book.category', 'fines'])
+        $borrows = BorrowTransaction::with(['member', 'bookCopy.book.category', 'fines'])
             ->where('member_id', $member->id)
             ->latest()
             ->paginate($request->get('per_page', 15));
@@ -124,7 +119,7 @@ class BorrowController extends Controller
                 'book_copy_id'  => $bookCopy->id,
                 'librarian_id'  => $librarian?->id,
                 'borrow_date'   => now(),
-                'due_date'      => now()->addDays($this->borrowDays),
+                'due_date'      => now()->addDays((int) $member->loanRules()['loan_days']),
                 'status'        => 'borrowed',
                 'renewed_count' => 0,
             ]);
@@ -178,8 +173,12 @@ class BorrowController extends Controller
             return response()->json(['message' => 'Overdue books cannot be renewed. Please return and pay fines first.'], 422);
         }
 
-        if ($borrow->renewed_count >= $this->maxRenewals) {
-            return response()->json(['message' => "Maximum renewal limit ({$this->maxRenewals}) reached."], 422);
+        // A5: renewal limits come from the borrower's membership type
+        $rules = $borrow->member->loanRules();
+        $maxRenewals = (int) $rules['max_renewals'];
+
+        if ($borrow->renewed_count >= $maxRenewals) {
+            return response()->json(['message' => "Maximum renewal limit ({$maxRenewals}) reached."], 422);
         }
 
         $hasQueuedReservation = Reservation::where('book_id', $borrow->bookCopy->book_id)
@@ -191,7 +190,7 @@ class BorrowController extends Controller
         }
 
         $borrow->update([
-            'due_date'      => Carbon::parse($borrow->due_date)->addDays($this->renewDays),
+            'due_date'      => Carbon::parse($borrow->due_date)->addDays((int) $rules['renew_days']),
             'renewed_count' => $borrow->renewed_count + 1,
         ]);
 

@@ -32,6 +32,17 @@ class BorrowTransaction extends Model
         'renewed_count' => 'integer',
     ];
 
+    /** L2: lets the UI show "1 / 3" using the borrower's membership type (not a fixed 2). */
+    protected $appends = ['max_renewals'];
+
+    public function getMaxRenewalsAttribute(): int
+    {
+        static $byType = [];
+        $code = $this->member?->membership_type;
+
+        return $byType[$code] ??= (int) ($this->member?->loanRules()['max_renewals'] ?? MembershipType::defaults()['max_renewals']);
+    }
+
     public function bookCopy(): BelongsTo
     {
         return $this->belongsTo(BookCopy::class, 'book_copy_id');
