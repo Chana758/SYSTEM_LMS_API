@@ -17,6 +17,7 @@ class BorrowTransaction extends Model
         'book_copy_id',
         'member_id',
         'librarian_id',
+        'returned_by',
         'borrow_date',
         'due_date',
         'return_date',
@@ -56,6 +57,12 @@ class BorrowTransaction extends Model
     public function librarian(): BelongsTo
     {
         return $this->belongsTo(Librarian::class, 'librarian_id');
+    }
+
+    /** CIR3: the librarian who took the book back. */
+    public function returnedBy(): BelongsTo
+    {
+        return $this->belongsTo(Librarian::class, 'returned_by');
     }
 
     public function fines(): HasMany

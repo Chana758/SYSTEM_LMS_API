@@ -27,4 +27,25 @@ return [
     'EXTERNAL_NEEDS_APPROVAL_DEPOSIT' => 'អ្នកជាសមាជិកខាងក្រៅ ត្រូវឆ្លងកាត់ការអនុម័ត និងបង់ប្រាក់កក់នៅបញ្ជរបណ្ណារក្សជាមុនសិន។',
     'SELF_NOT_ALLOWED_EXTERNAL'       => 'សមាជិកខាងក្រៅ សូមខ្ចីសៀវភៅនៅបញ្ជរបណ្ណារក្សដោយផ្ទាល់។',
 
+    // Desk borrow / renew / return (CIR2)
+    'ALREADY_BORROWED'     => 'សមាជិកនេះកំពុងខ្ចីសៀវភៅនេះរួចហើយ។',
+    'OUT_OF_STOCK'         => 'សៀវភៅនេះអស់ពីធ្នើហើយ។',
+    'RESERVED_FOR_OTHER'   => 'ច្បាប់សៀវភៅនេះត្រូវបានកក់ទុកសម្រាប់សមាជិកផ្សេង។ សូមផ្តល់ឲ្យអ្នកកក់ជាមុនសិន។',
+    'BORROWED'             => 'ខ្ចីសៀវភៅបានជោគជ័យ។',
+    'RENEW_NOT_YOURS'      => 'អ្នកមិនអាចបន្តការខ្ចីនេះបានទេ។',
+    'RENEW_NOT_ACTIVE'     => 'អាចបន្តបានតែការខ្ចីដែលកំពុងខ្ចីប៉ុណ្ណោះ។',
+    'RENEW_OVERDUE'        => 'សៀវភៅហួសកំណត់មិនអាចបន្តបានទេ។ សូមសងសៀវភៅ និងបង់ពិន័យជាមុនសិន។',
+    'RENEW_MAX'            => 'បានបន្តគ្រប់ចំនួនអតិបរមា (:max ដង) ហើយ។',
+    'RENEW_RESERVED'       => 'មិនអាចបន្តបានទេ — មានសមាជិកផ្សេងកំពុងរង់ចាំសៀវភៅនេះ។',
+    'RENEWED'              => 'បន្តការខ្ចីបានជោគជ័យ។',
+    'ALREADY_RETURNED'     => 'សៀវភៅនេះត្រូវបានសងរួចហើយ។',
+    'RETURNED'             => 'សងសៀវភៅបានជោគជ័យ។',
+    'RETURNED_WITH_FINES'  => 'សងសៀវភៅបានជោគជ័យ (ពិន័យសរុប៖ :amount៛)។',
+
+    // Notifications sent to the member (in the member's own language)
+    'NOTIFY_BORROWED_TITLE'   => 'បានខ្ចីសៀវភៅ',
+    'NOTIFY_BORROWED_MESSAGE' => 'អ្នកបានខ្ចី «:title»។ ថ្ងៃត្រូវសង៖ :date។',
+    'NOTIFY_FINE_TITLE'       => 'អ្នកមានពិន័យថ្មី',
+    'NOTIFY_FINE_MESSAGE'     => 'ពិន័យ :amount៛ ត្រូវបានកត់សម្រាប់ «:title»។',
+
 ];
