@@ -25,4 +25,12 @@ class Category extends Model
     {
         return $this->hasMany(Book::class);
     }
+
+    /**
+     * E-books of the books in this category (skips soft-deleted books and e-books).
+     */
+    public function ebooks()
+    {
+        return $this->hasManyThrough(Ebook::class, Book::class);
+    }
 }
