@@ -49,6 +49,41 @@ class Ebook extends Model
             && in_array($this->license_type ?? 'school', self::DOWNLOADABLE_LICENSES, true);
     }
 
+    /**
+     * Who may open this e-book at all (details, reading, downloading). Checked on every request.
+     *  - only active accounts (not inactive / suspended)
+     *  - staff: every e-book
+     *  - "public": every logged-in user; "member_only": members
+     */
+    public function canBeReadBy(?User $user): bool
+    {
+        if (! $user || $user->status !== 'active') {
+            return false;
+        }
+
+        $role = $user->role?->name;
+        if (in_array($role, ['admin', 'librarian'], true)) {
+            return true;
+        }
+
+        return match ($this->access_type) {
+            'public' => true,
+            'member_only' => $role === 'member',
+            default => false,
+        };
+    }
+
+    /** File name for saving: the book title (Khmer kept), minus characters file systems refuse. */
+    public function downloadFileName(): string
+    {
+        $title = (string) ($this->book?->title ?? '');
+        $title = preg_replace('/[\x00-\x1F\x7F\/\\\\:*?"<>|]+/u', ' ', $title) ?? '';
+        $title = trim(preg_replace('/\s+/u', ' ', $title) ?? '', " .");
+        $title = mb_substr($title, 0, 150);
+
+        return ($title !== '' ? $title : 'ebook-' . $this->id) . '.' . $this->format;
+    }
+
     /** A licensed book can never be stored as downloadable, whatever the form sent. */
     public static function downloadableFor(string $licenseType, bool $requested): bool
     {

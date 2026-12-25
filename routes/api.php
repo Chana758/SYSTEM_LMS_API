@@ -163,9 +163,11 @@ Route::middleware('auth:sanctum')->prefix('reservations')->group(function () {
 // 4.5. DIGITAL LIBRARY: EBOOKS
 Route::middleware('auth:sanctum')->prefix('ebooks')->group(function () {
     Route::get('/', [EbookController::class, 'index']);
+    Route::get('categories', [EbookController::class, 'categories']); // before {ebook}
     Route::get('{ebook}', [EbookController::class, 'show']);
-    Route::post('{ebook}/read', [EbookController::class, 'read']);
-    Route::post('{ebook}/download', [EbookController::class, 'download']);
+    // Token-protected files, permission checked on every request (no shareable signed links)
+    Route::get('{ebook}/file', [EbookController::class, 'file']);          // reader, inline only
+    Route::post('{ebook}/download', [EbookController::class, 'download']); // save, only if downloadable
     Route::get('{ebook}/progress', [EbookController::class, 'getProgress']);
     Route::put('{ebook}/progress', [EbookController::class, 'updateProgress']);
     Route::post('{ebook}/favorite', [EbookFavoriteController::class, 'toggle']);
@@ -176,10 +178,6 @@ Route::middleware('auth:sanctum')->prefix('ebooks')->group(function () {
         Route::delete('{ebook}', [EbookController::class, 'destroy']);
     });
 });
-
-Route::get('ebooks/{ebook}/stream', [EbookController::class, 'stream'])
-    ->name('ebooks.stream')
-    ->middleware('signed');
 
 Route::middleware('auth:sanctum')->get('/my-favorites', [EbookFavoriteController::class, 'index']);
 
