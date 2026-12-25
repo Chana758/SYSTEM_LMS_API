@@ -56,7 +56,7 @@ class EbookListTest extends TestCase
 
         return DB::table('books')->insertGetId([
             'title' => $title, 'author' => $author, 'category_id' => $categoryId,
-            'isbn' => 'TEST-EB-' . $n . '-' . uniqid(),
+            'isbn' => 'TEST-EB-' . $n . '-' . substr(uniqid(), -6),
         ]);
     }
 

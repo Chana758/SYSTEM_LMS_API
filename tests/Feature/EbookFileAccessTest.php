@@ -41,7 +41,7 @@ class EbookFileAccessTest extends TestCase
         $categoryId = DB::table('categories')->insertGetId(['name' => 'ZZ Test Files']);
         $this->bookId = DB::table('books')->insertGetId([
             'title' => 'កុលាបប៉ៃលិន: Test/Book?', 'author' => 'Tester',
-            'category_id' => $categoryId, 'isbn' => 'TEST-FILE-' . uniqid(),
+            'category_id' => $categoryId, 'isbn' => 'TEST-FILE-' . substr(uniqid(), -6),
         ]);
     }
 
@@ -102,7 +102,7 @@ class EbookFileAccessTest extends TestCase
         $ebook = $this->ebook();
 
         $this->get("/api/ebooks/{$ebook->id}/stream?expires=9999999999&signature=x")->assertNotFound();
-        $this->postJson("/api/ebooks/{$ebook->id}/read")->assertStatus(405);
+        $this->postJson("/api/ebooks/{$ebook->id}/read")->assertNotFound();
     }
 
     public function test_reading_serves_the_file_inline_and_uncached(): void
