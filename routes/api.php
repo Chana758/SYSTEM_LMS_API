@@ -181,6 +181,19 @@ Route::middleware('auth:sanctum')->prefix('ebooks')->group(function () {
 
 Route::middleware('auth:sanctum')->get('/my-favorites', [EbookFavoriteController::class, 'index']);
 
+// B8.3: e-book pass (one pass opens every paid e-book)
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('ebook-plans', [\App\Http\Controllers\Api\EbookPassController::class, 'plans']);
+    Route::get('my-ebook-pass', [\App\Http\Controllers\Api\EbookPassController::class, 'mine']);
+    Route::post('ebook-plans/{plan}/khqr', [\App\Http\Controllers\Api\EbookPassController::class, 'buy'])->middleware('throttle:10,1');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::put('ebook-plans/{plan}', [\App\Http\Controllers\Api\EbookPassController::class, 'updatePlan']);
+        Route::get('ebook-settings', [\App\Http\Controllers\Api\EbookPassController::class, 'settings']);
+        Route::put('ebook-settings', [\App\Http\Controllers\Api\EbookPassController::class, 'updateSettings']);
+    });
+});
+
 // 5. USER MANAGEMENT
 Route::middleware(['auth:sanctum', 'role:admin,librarian'])->prefix('members')->group(function () {
     Route::get('/', [MemberController::class, 'index']);

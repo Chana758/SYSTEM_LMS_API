@@ -6,14 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Ebook;
 use App\Models\EbookReadingProgress;
+use App\Services\EbookAccess;
+use App\Services\EbookReader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class EbookController extends Controller
 {
+    public function __construct(private EbookAccess $access)
+    {
+    }
+
     /** List e-books with search, category and format filters, based on access rules. */
     public function index(Request $request)
     {
@@ -46,7 +53,13 @@ class EbookController extends Controller
         // Newest first; id keeps the order stable across pages.
         $query->orderByDesc('id');
 
-        return response()->json($query->paginate($request->get('per_page', 12)));
+        $page = $query->paginate($request->get('per_page', 12));
+
+        // B8.3: pass, verified status and the school setting are read once, not once per book
+        $reader = $this->access->for($user);
+        $page->getCollection()->each(fn (Ebook $ebook) => $ebook->setAttribute('can_read', $reader->canRead($ebook)));
+
+        return response()->json($page);
     }
 
     /**
@@ -71,7 +84,11 @@ class EbookController extends Controller
     /** Show one e-book with the user's reading progress, without exposing the file path. */
     public function show(Request $request, Ebook $ebook)
     {
-        $this->authorizeRead($request, $ebook);
+        // A paid book without a pass still shows its information, with can_read = false
+        $reader = $this->access->for($request->user());
+        if ($reader->decide($ebook) === EbookReader::FORBIDDEN) {
+            $this->deny(EbookReader::FORBIDDEN);
+        }
 
         $ebook->increment('view_count');
 
@@ -79,6 +96,8 @@ class EbookController extends Controller
 
         // Never leak the raw storage path to the client.
         unset($data['file_url']);
+
+        $data['can_read'] = $reader->canRead($ebook);
 
         // Attach current user's reading progress (if any) for convenience.
         $progress = EbookReadingProgress::where('user_id', $request->user()->id)
@@ -128,13 +147,36 @@ class EbookController extends Controller
         return $response;
     }
 
+    /** Reading, file, download and progress: checked on the server on every request. */
     private function authorizeRead(Request $request, Ebook $ebook): void
     {
-        if (!$ebook->canBeReadBy($request->user())) {
+        $decision = $this->access->for($request->user())->decide($ebook);
+
+        if ($decision !== EbookReader::OK) {
+            $this->deny($decision);
+        }
+    }
+
+    private function deny(string $decision): never
+    {
+        if ($decision === EbookReader::PASS_REQUIRED) {
             abort(response()->json([
-                'code'    => 'EBOOK_FORBIDDEN',
-                'message' => 'You do not have access to this e-book.',
-            ], 403));
+                'code'    => 'EBOOK_PASS_REQUIRED',
+                'message' => __('ebook_pass.PASS_REQUIRED'),
+            ], 402));
+        }
+
+        abort(response()->json([
+            'code'    => 'EBOOK_FORBIDDEN',
+            'message' => 'You do not have access to this e-book.',
+        ], 403));
+    }
+
+    /** B8.3: a public-domain book can never be paid. Checked on the final values. */
+    private function assertPaidAllowed(string $licenseType, bool $isPaid): void
+    {
+        if ($isPaid && $licenseType === 'public_domain') {
+            throw ValidationException::withMessages(['is_paid' => __('ebook_pass.PUBLIC_DOMAIN_NOT_PAID')]);
         }
     }
 
@@ -209,9 +251,12 @@ class EbookController extends Controller
             'is_downloadable' => ['boolean'],
             'access_type'     => ['required', 'in:public,member_only'],
             'license_type'    => ['sometimes', 'in:' . implode(',', Ebook::LICENSE_TYPES)],
+            'is_paid'         => ['sometimes', 'boolean'],
         ], $this->fileMessages());
 
         $license = $validated['license_type'] ?? 'school';
+        $isPaid = (bool) ($validated['is_paid'] ?? false);
+        $this->assertPaidAllowed($license, $isPaid);
 
         // Store privately — NOT the public disk, so files can't be guessed/accessed directly.
         $path = $request->file('file')->store('ebooks', 'local');
@@ -221,10 +266,11 @@ class EbookController extends Controller
             'file_url'        => $path,
             'format'          => $validated['format'],
             'file_size'       => $request->file('file')->getSize(),
-            // EB1: off unless staff allow it, and never for an author's licensed book
-            'is_downloadable' => Ebook::downloadableFor($license, (bool) ($validated['is_downloadable'] ?? false)),
+            // EB1: off unless staff allow it, and never for an author's licensed book or a paid one
+            'is_downloadable' => ! $isPaid && Ebook::downloadableFor($license, (bool) ($validated['is_downloadable'] ?? false)),
             'access_type'     => $validated['access_type'],
             'license_type'    => $license,
+            'is_paid'         => $isPaid,
         ]);
 
         return response()->json([
@@ -246,13 +292,20 @@ class EbookController extends Controller
             'is_downloadable' => ['sometimes', 'boolean'],
             'access_type'     => ['sometimes', 'in:public,member_only'],
             'license_type'    => ['sometimes', 'in:' . implode(',', Ebook::LICENSE_TYPES)],
+            'is_paid'         => ['sometimes', 'boolean'],
         ], $this->fileMessages() + [
             'format.in' => 'To change the format, upload a new file in that format.',
         ]);
 
-        // Switching a book to "licensed" also switches its download off.
-        $validated['is_downloadable'] = Ebook::downloadableFor(
-            $validated['license_type'] ?? $ebook->license_type ?? 'school',
+        // Final values = what was sent, merged with what is saved. Changing only the
+        // license must not leave a paid public-domain book.
+        $license = $validated['license_type'] ?? $ebook->license_type ?? 'school';
+        $isPaid = (bool) ($validated['is_paid'] ?? $ebook->is_paid);
+        $this->assertPaidAllowed($license, $isPaid);
+
+        // Switching a book to "licensed" or to paid also switches its download off.
+        $validated['is_downloadable'] = ! $isPaid && Ebook::downloadableFor(
+            $license,
             (bool) ($validated['is_downloadable'] ?? $ebook->is_downloadable)
         );
 

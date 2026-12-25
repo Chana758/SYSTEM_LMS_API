@@ -2,6 +2,8 @@
 
 namespace App\Services\Payments;
 
+use App\Models\EbookPass;
+use App\Models\EbookPlan;
 use App\Models\Fine;
 use App\Models\Notification;
 use App\Models\Payment;
@@ -65,6 +67,48 @@ class PaymentService
         return $this->start($fine, $owner, 'fine', (float) $fine->amount, $staff, $currency);
     }
 
+    /**
+     * B8.3: start (or reuse) a KHQR payment for an e-book pass. The price comes from the
+     * plan in the database (school or public price), never from the request.
+     * A pending pass for the same user, plan and price is reused.
+     */
+    public function startForEbookPass(User $user, EbookPlan $plan, string $currency = 'KHR'): array
+    {
+        $access = app(\App\Services\EbookAccess::class);
+
+        if ($user->status !== 'active') {
+            throw ValidationException::withMessages(['pass' => __('ebook_pass.ACCOUNT_NOT_ACTIVE')]);
+        }
+        if (! $plan->is_active) {
+            throw ValidationException::withMessages(['plan' => __('ebook_pass.PLAN_INACTIVE')]);
+        }
+        if ($access->readsPaidFree($user)) {
+            throw ValidationException::withMessages(['pass' => __('ebook_pass.ALREADY_FREE')]);
+        }
+
+        $amountKhr = $access->priceFor($user, $plan)['amount_khr'];
+
+        $pass = DB::transaction(function () use ($user, $plan, $amountKhr) {
+            User::whereKey($user->id)->lockForUpdate()->first(); // a double click makes one pending pass
+
+            return EbookPass::where('user_id', $user->id)
+                ->where('plan_id', $plan->id)
+                ->where('status', EbookPass::PENDING)
+                ->where('months', $plan->months)
+                ->where('amount_khr', $amountKhr)
+                ->latest('id')
+                ->first()
+                ?? EbookPass::create([
+                    'user_id'    => $user->id,
+                    'plan_id'    => $plan->id,
+                    'months'     => $plan->months,
+                    'amount_khr' => $amountKhr,
+                    'status'     => EbookPass::PENDING,
+                ]);
+        });
+
+        return $this->start($pass, $user, 'ebook_pass', (float) $amountKhr, null, $currency, 'Ebook pass') + ['pass' => $pass];
+    }
 
     /**
      * Generic start: reuse a pending, unexpired QR for the same item and currency,
@@ -316,13 +360,19 @@ class PaymentService
     /** What "paid" means for each purpose. */
     private function applyToPayable(Payment $payment): void
     {
+        if ($payment->purpose === 'ebook_pass') {
+            $this->activateEbookPass($payment);
+
+            return;
+        }
+
         // Paid twice? (e.g. an old QR paid after the fine was settled another way): staff must refund.
         $alreadyPaid = $payment->purpose === 'fine'
             && Fine::whereKey($payment->payable_id)->where('status', '!=', 'unpaid')->exists();
 
         \App\Services\StaffAlert::send(
             $alreadyPaid ? '⚠️ ទទួលប្រាក់ KHQR ពីរដង — ត្រូវសងវិញ' : 'បានទទួលប្រាក់តាម KHQR',
-            number_format((float) ($payment->amount_khr ?? $payment->amount)) . '៛ · ' . (['deposit' => 'ប្រាក់កក់', 'counter' => 'តុគិតលុយ'][$payment->purpose] ?? 'ពិន័យ')
+            number_format((float) ($payment->amount_khr ?? $payment->amount)) . '៛ · ' . (['deposit' => 'ប្រាក់កក់', 'counter' => 'តុគិតលុយ', 'ebook_pass' => self::EBOOK_PASS_LABEL][$payment->purpose] ?? 'ពិន័យ')
                 . ' · ' . ($payment->user?->name ?? '') . ' · ' . $payment->tran_id
                 . ($alreadyPaid ? ' · ពិន័យនេះបានបង់រួចហើយ' : ''),
             '/fines/payments',
@@ -353,7 +403,73 @@ class PaymentService
                 app(\App\Services\DepositService::class)->markPaid($member);
             }
         }
-        // 'ebook_rental' (B8.3) is added here when the e-book module is built.
+    }
+
+    /** Staff alerts are in Khmer; the e-book label carries English too. */
+    private const EBOOK_PASS_LABEL = 'កាតអានសៀវភៅអេឡិចត្រូនិក (e-book pass)';
+
+    /**
+     * B8.3: the bank confirmed an e-book pass payment. Runs inside markPaid's transaction.
+     * "Already paid" is decided only after the user row and the pass row are locked, so two
+     * payments can never both add months. The staff alert is sent after that decision.
+     */
+    private function activateEbookPass(Payment $payment): void
+    {
+        User::whereKey($payment->user_id)->lockForUpdate()->first();
+        $pass = EbookPass::whereKey($payment->payable_id)->lockForUpdate()->first();
+
+        $alreadyPaid = ! $pass || $pass->status !== EbookPass::PENDING;
+
+        if (! $alreadyPaid) {
+            // Start now, or when the LATEST of the user's paid passes ends (it may start in the future)
+            $latestEnd = EbookPass::where('user_id', $pass->user_id)
+                ->whereKeyNot($pass->id)
+                ->notEnded()
+                ->max('ends_at');
+
+            $start = $latestEnd ? \Illuminate\Support\Carbon::parse($latestEnd) : now();
+            if ($start->lt(now())) {
+                $start = now();
+            }
+
+            $pass->update([
+                'status'    => EbookPass::ACTIVE,
+                'starts_at' => $start,
+                'ends_at'   => $start->copy()->addMonthsNoOverflow($pass->months),
+            ]);
+        }
+
+        \App\Services\StaffAlert::send(
+            $alreadyPaid ? '⚠️ ទទួលប្រាក់ KHQR ពីរដង — ត្រូវសងវិញ' : 'បានទទួលប្រាក់តាម KHQR',
+            number_format((float) ($payment->amount_khr ?? $payment->amount)) . '៛ · ' . self::EBOOK_PASS_LABEL
+                . ' · ' . ($payment->user?->name ?? '') . ' · ' . $payment->tran_id
+                . ($alreadyPaid ? ' · កាតនេះបានបង់រួចហើយ (already paid)' : ''),
+            '/fines/payments',
+            'payment',
+        );
+
+        // In the refund case the member is told staff will refund, never that months were added
+        Notification::create($alreadyPaid ? [
+            'user_id' => $payment->user_id,
+            'title'   => __('payments.NOTIFY_PASS_DUPLICATE_TITLE'),
+            'message' => __('payments.NOTIFY_PASS_DUPLICATE_BODY', ['amount' => number_format((float) $payment->amount_khr)]),
+            'type'    => 'payment',
+            'link'    => '/my-fines',
+            'is_read' => false,
+            'sent_at' => now(),
+        ] : [
+            'user_id' => $payment->user_id,
+            'title'   => __('payments.NOTIFY_PASS_TITLE'),
+            'message' => __('payments.NOTIFY_PASS_BODY', [
+                'months' => $pass->months,
+                'start'  => $pass->starts_at->format('d/m/Y'),
+                'end'    => $pass->ends_at->format('d/m/Y'),
+            ]),
+            'type'    => 'payment',
+            'link'    => '/digital-library',
+            'is_read' => false,
+            'sent_at' => now(),
+        ]);
     }
 
     private function customer(User $user): array

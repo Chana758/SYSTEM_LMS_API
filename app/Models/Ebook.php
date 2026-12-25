@@ -20,6 +20,7 @@ class Ebook extends Model
         'is_downloadable',
         'access_type',
         'license_type',
+        'is_paid',
     ];
 
     /** B8.1: rights types; only the free ones may ever be downloaded. */
@@ -28,6 +29,7 @@ class Ebook extends Model
 
     protected $casts = [
         'is_downloadable' => 'boolean',
+        'is_paid'         => 'boolean',
         'file_size'       => 'integer',
         'download_count'  => 'integer',
         'view_count'      => 'integer',
@@ -42,10 +44,14 @@ class Ebook extends Model
         return $this->canDownload();
     }
 
-    /** Downloads need the staff switch on AND a free license (an author's book is read online only). */
+    /**
+     * Downloads need the staff switch on AND a free license (an author's book is read online only).
+     * A paid e-book (B8.3) is online only for everyone, pass holders and admins included.
+     */
     public function canDownload(): bool
     {
         return $this->is_downloadable
+            && ! $this->is_paid
             && in_array($this->license_type ?? 'school', self::DOWNLOADABLE_LICENSES, true);
     }
 

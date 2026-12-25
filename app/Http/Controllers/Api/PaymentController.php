@@ -156,6 +156,7 @@ class PaymentController extends Controller
             'fine'           => trim(($payable?->title ?: __('payments.REASON_' . strtoupper($payable?->reason ?? 'OTHER'))) . ' - ' . ($payable?->borrow?->bookCopy?->book?->title ?? '')),
             'deposit'        => __('payments.RECEIPT_DEPOSIT'),
             'deposit_refund' => __('payments.RECEIPT_DEPOSIT_REFUND'),
+            'ebook_pass'     => __('payments.RECEIPT_EBOOK_PASS', ['months' => $payable?->months]),
             'counter'        => 'Library counter',
             default          => $payment->purpose,
         };

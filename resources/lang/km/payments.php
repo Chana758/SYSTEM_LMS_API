@@ -56,4 +56,9 @@ return [
     'CLOSING_TG_BODY' => ':name · :date · :count ការបង់ · រាប់បាន :khr៛ + $:usd · :diff',
     'CLOSING_TG_OK' => 'ត្រូវគ្នា',
     'CLOSING_TG_DIFF' => 'ខុស :khr៛ / $:usd',
+    'RECEIPT_EBOOK_PASS'    => 'កាតអានសៀវភៅអេឡិចត្រូនិក (:months ខែ)',
+    'NOTIFY_PASS_TITLE'     => 'កាតអានសៀវភៅអេឡិចត្រូនិកដំណើរការហើយ',
+    'NOTIFY_PASS_BODY'      => 'កាតអានសៀវភៅអេឡិចត្រូនិក :months ខែ បានបង់រួចហើយ។ អ្នកអាចអានសៀវភៅអេឡិចត្រូនិកបង់ប្រាក់ទាំងអស់ ពី :start ដល់ :end។',
+    'NOTIFY_PASS_DUPLICATE_TITLE' => 'បានបង់កាតអានសៀវភៅលើស',
+    'NOTIFY_PASS_DUPLICATE_BODY'  => 'បានទទួលប្រាក់ :amount៛ បន្ថែម សម្រាប់កាតអានសៀវភៅអេឡិចត្រូនិកដែលបានបង់រួចហើយ។ បុគ្គលិកបណ្ណាល័យនឹងសងប្រាក់នេះវិញ។',
 ];

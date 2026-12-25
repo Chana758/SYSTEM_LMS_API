@@ -56,4 +56,9 @@ return [
     'CLOSING_TG_BODY' => ':name · :date · :count payments · counted :khr៛ + $:usd · :diff',
     'CLOSING_TG_OK' => 'matches',
     'CLOSING_TG_DIFF' => 'difference :khr៛ / $:usd',
+    'RECEIPT_EBOOK_PASS'    => 'E-book pass (:months months)',
+    'NOTIFY_PASS_TITLE'     => 'E-book pass active',
+    'NOTIFY_PASS_BODY'      => 'Your :months-month e-book pass is paid. You can read all paid e-books from :start to :end.',
+    'NOTIFY_PASS_DUPLICATE_TITLE' => 'Extra e-book pass payment',
+    'NOTIFY_PASS_DUPLICATE_BODY'  => 'We received an extra payment of :amount KHR for an e-book pass that was already paid. Library staff will refund it.',
 ];
